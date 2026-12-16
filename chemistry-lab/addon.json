@@ -5,6 +5,7 @@
   "description": "Study Hub questions where you draw molecules and electron dot structures, checked by the rules of chemistry.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
+  "logo": "logo.png",
   "polykit": ">=3.0.3",
   "renderer": {
     "scripts": [
