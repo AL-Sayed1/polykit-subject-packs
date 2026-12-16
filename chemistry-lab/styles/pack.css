@@ -1,0 +1,8 @@
+.chemistry-lab-equation { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 18px; color: var(--text-primary); }
+.chemistry-lab-term { display: flex; align-items: center; gap: 4px; }
+.chemistry-lab-board .chemistry-lab-number { width: 62px; }
+.chemistry-lab-bond { stroke: var(--text-primary); stroke-width: 2; }
+.chemistry-lab-hit { stroke: transparent; stroke-width: 16; cursor: pointer; }
+.chemistry-lab-atom { fill: var(--bg-input); stroke: var(--border-strong); cursor: pointer; }
+.chemistry-lab-atom.is-selected { stroke: var(--accent); stroke-width: 3; }
+.chemistry-lab-canvas text { pointer-events: none; }

@@ -1,0 +1,8 @@
+.graph-sketch-grid { stroke: var(--border-hairline); stroke-width: 1; }
+.graph-sketch-axis { stroke: var(--text-secondary); stroke-width: 1.5; }
+.graph-sketch-line, .graph-sketch-truth { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.graph-sketch-truth { stroke: var(--green); }
+.graph-sketch-demand { stroke: var(--accent); stroke-width: 3; }
+.graph-sketch-supply { stroke: var(--green); stroke-width: 3; }
+.graph-sketch-moved { stroke-dasharray: 8 6; }
+.graph-sketch-canvas { cursor: crosshair; }

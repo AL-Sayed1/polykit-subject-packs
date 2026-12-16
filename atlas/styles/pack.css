@@ -1,0 +1,10 @@
+.atlas-board svg { cursor: crosshair; }
+.atlas-land path { fill: var(--border-hairline); stroke: var(--text-secondary); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.atlas-land path.atlas-mine { fill: var(--accent); }
+.atlas-pin { stroke: var(--bg-input); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.atlas-pin.atlas-mine { fill: var(--accent); }
+.atlas-pin.atlas-right { fill: var(--green); }
+.atlas-timeline { display: flex; flex-direction: column; gap: 8px; max-width: 720px; }
+.atlas-year { font-size: 28px; font-weight: 600; color: var(--text-primary); }
+.atlas-range { width: 100%; accent-color: var(--accent); }
+.atlas-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }

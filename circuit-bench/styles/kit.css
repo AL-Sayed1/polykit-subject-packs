@@ -1,0 +1,14 @@
+/* Shared by every pack (edit kit/kit.css, then run `node tools/build.js`). */
+.circuit-bench-q { display: flex; flex-direction: column; gap: 10px; }
+.circuit-bench-actions, .circuit-bench-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.circuit-bench-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.circuit-bench-board svg { display: block; width: 100%; height: auto; max-width: 720px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-input); touch-action: none; user-select: none; }
+.circuit-bench-board svg text { fill: var(--text-primary); font-family: var(--font-sans); }
+.circuit-bench-hint { margin: 0; font-size: 12px; color: var(--text-secondary); }
+.circuit-bench-good { margin: 0; color: var(--green); font-weight: 600; }
+.circuit-bench-bad { margin: 0; color: var(--red-fg); font-weight: 600; }
+.circuit-bench-solution { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; color: var(--text-secondary); }
+.circuit-bench-editor { display: flex; flex-direction: column; gap: 10px; }
+.circuit-bench-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.circuit-bench-board table { border-collapse: collapse; font-size: 13px; }
+.circuit-bench-board td, .circuit-bench-board th, .circuit-bench-solution td, .circuit-bench-solution th { padding: 3px 10px; border: 1px solid var(--border-hairline); text-align: center; }

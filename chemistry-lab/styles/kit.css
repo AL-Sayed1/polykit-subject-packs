@@ -1,0 +1,14 @@
+/* Shared by every pack (edit kit/kit.css, then run `node tools/build.js`). */
+.chemistry-lab-q { display: flex; flex-direction: column; gap: 10px; }
+.chemistry-lab-actions, .chemistry-lab-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chemistry-lab-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.chemistry-lab-board svg { display: block; width: 100%; height: auto; max-width: 720px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-input); touch-action: none; user-select: none; }
+.chemistry-lab-board svg text { fill: var(--text-primary); font-family: var(--font-sans); }
+.chemistry-lab-hint { margin: 0; font-size: 12px; color: var(--text-secondary); }
+.chemistry-lab-good { margin: 0; color: var(--green); font-weight: 600; }
+.chemistry-lab-bad { margin: 0; color: var(--red-fg); font-weight: 600; }
+.chemistry-lab-solution { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; color: var(--text-secondary); }
+.chemistry-lab-editor { display: flex; flex-direction: column; gap: 10px; }
+.chemistry-lab-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.chemistry-lab-board table { border-collapse: collapse; font-size: 13px; }
+.chemistry-lab-board td, .chemistry-lab-board th, .chemistry-lab-solution td, .chemistry-lab-solution th { padding: 3px 10px; border: 1px solid var(--border-hairline); text-align: center; }

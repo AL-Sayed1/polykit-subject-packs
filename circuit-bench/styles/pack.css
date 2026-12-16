@@ -1,0 +1,5 @@
+.circuit-bench-gate { fill: var(--bg-input); stroke: var(--text-secondary); stroke-width: 2; cursor: grab; }
+.circuit-bench-pin { fill: var(--bg-input); stroke: var(--text-secondary); stroke-width: 2; cursor: pointer; }
+.circuit-bench-pin.is-picked { fill: var(--accent); stroke: var(--accent); }
+.circuit-bench-wire { fill: none; stroke: var(--accent); stroke-width: 3; cursor: pointer; }
+.circuit-bench-canvas text { pointer-events: none; }

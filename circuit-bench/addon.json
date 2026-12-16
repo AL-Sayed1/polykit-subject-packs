@@ -1,0 +1,27 @@
+{
+  "id": "circuit-bench",
+  "name": "Circuit Bench",
+  "version": "1.0.0",
+  "description": "Study Hub questions where you wire logic gates, tested against every row of the truth table.",
+  "author": "AL-Sayed1",
+  "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
+  "polykit": ">=3.0.3",
+  "renderer": {
+    "scripts": ["app/kit.js", "app/logic.js", "app/app.js"],
+    "styles": ["styles/kit.css", "styles/pack.css"]
+  },
+  "questionTypes": [
+    {
+      "name": "logic",
+      "label": "Build a logic circuit",
+      "description": "The person wires gates so that each output matches its Boolean expression for every combination of inputs.",
+      "fields": {
+        "inputs": { "type": "array", "items": "string", "required": true, "description": "1 to 4 short input names, for example [\"A\", \"B\"]." },
+        "outputs": { "type": "object", "required": true, "description": "1 to 3 outputs, name to expression over the inputs with AND OR NOT XOR NAND NOR XNOR and brackets." },
+        "allowed": { "type": "array", "items": "string", "description": "Gates that may be used (default all), for example [\"NAND\"]." },
+        "max_gates": { "type": "number", "description": "Most gates the circuit may use." }
+      },
+      "example": { "prompt": "Build a half adder.", "data": { "inputs": ["A", "B"], "outputs": { "Sum": "A XOR B", "Carry": "A AND B" } } }
+    }
+  ]
+}
