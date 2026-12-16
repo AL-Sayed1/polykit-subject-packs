@@ -1,6 +1,6 @@
 # PolyKit subject packs
 
-Five addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kinds of questions to Study Hub. Install only the ones you need. Answers are checked by rule, and everything works offline.
+Six addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kinds of questions to Study Hub. Install only the ones you need. Answers are checked on your computer, and everything works offline.
 
 | Pack | Questions |
 | --- | --- |
@@ -9,6 +9,7 @@ Five addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kin
 | **Atlas** | Pin a place on the map. Find a country. |
 | **Circuit Bench** | Wire logic gates to match a truth table. Build a state machine that accepts the right strings. |
 | **Study Essentials** | For any subject: connect a diagram, recall hidden labels on a picture. |
+| **CodeRunner** | Programming questions, checked by running your code against tests. Imports Moodle CodeRunner quizzes. Needs PolyKit 3.1.0 and the compiler or interpreter of the language. |
 
 ## Install
 

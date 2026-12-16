@@ -135,7 +135,17 @@ window.CircuitBenchMachine = function registerMachine(api) {
     draw: drawMachine,
     answered: (a) => Array.isArray(a.states) && a.states.length > 0,
     check: (data, a) => ({ ...Logic.grade(data, a), userText: `A machine with ${a.states.length} ${a.states.length === 1 ? 'state' : 'states'}`, correctText: describe(data) }),
-    solution: (data) => `<div>Any ${esc(describe(data))}. It accepts ${esc(Logic.examples(data).yes.join(', '))} and so on.</div>`,
+    solution: (data) => `<div>Any ${esc(describe(data).replace(/^a /, ''))}. It accepts ${esc(Logic.examples(data).yes.join(', '))} and so on.</div>`,
+    print(data) {
+      const { yes, no } = Logic.examples(data);
+      return {
+        blocks: [
+          { kind: 'note', text: `Accept, for example: ${yes.join(', ')}. Reject, for example: ${no.join(', ')}. Mark the start state, and double-circle the accepting ones.` },
+          Kit.space(),
+        ],
+        answer: [{ kind: 'text', text: `Any ${describe(data).replace(/^a /, '')}.` }],
+      };
+    },
     editor: {
       initial: () => ({ alphabet: '01', pattern: '' }),
       preview(data) {

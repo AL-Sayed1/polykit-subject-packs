@@ -1,0 +1,459 @@
+/* CodeRunner questions + IDE-style code editor (Stages K2/K4). Tokens only; theme colours live in styles.css. */
+
+/* ---------- Code editor ---------- */
+.coderunner-code-editor {
+  --coderunner-code-lines: 8;
+  --coderunner-code-line-h: 20px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--code-bg);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: var(--coderunner-code-line-h);
+  tab-size: 4;
+}
+
+.coderunner-code-editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.coderunner-code-gutter {
+  margin: 0;
+  padding: 10px 10px 10px 12px;
+  min-width: 2.6em;
+  text-align: right;
+  color: var(--code-gutter);
+  user-select: none;
+  overflow: hidden;
+  border-right: 1px solid var(--border-hairline);
+  height: calc(var(--coderunner-code-lines) * var(--coderunner-code-line-h) + 20px);
+  font: inherit;
+  line-height: inherit;
+}
+
+.coderunner-code-body {
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--coderunner-code-lines) * var(--coderunner-code-line-h) + 20px);
+}
+
+.coderunner-code-highlight,
+.coderunner-code-input {
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 4;
+  border: 0;
+}
+
+.coderunner-code-highlight {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-width: 100%;
+  pointer-events: none;
+  color: var(--text-primary);
+  will-change: transform;
+}
+
+.coderunner-code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--code-caret);
+  outline: none;
+}
+
+.coderunner-code-input::selection {
+  background: var(--code-selection);
+  color: transparent;
+}
+
+.coderunner-code-editor.is-readonly .coderunner-code-input {
+  cursor: default;
+}
+
+.coderunner-code-static {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.pk-tok-kw { color: var(--code-kw); font-weight: 600; }
+.pk-tok-type { color: var(--code-type); }
+.pk-tok-lit { color: var(--code-lit); }
+.pk-tok-str { color: var(--code-str); }
+.pk-tok-com { color: var(--code-com); font-style: italic; }
+.pk-tok-num { color: var(--code-num); }
+.pk-tok-fn { color: var(--code-fn); }
+.pk-tok-op { color: var(--code-op); }
+
+.coderunner-code-bracket {
+  background: var(--code-bracket-bg);
+  border-radius: 2px;
+  outline: 1px solid var(--accent-soft);
+}
+
+/* ---------- Question widget ---------- */
+.coderunner-q {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.coderunner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.coderunner-lang {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.coderunner-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.coderunner-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.coderunner-table th,
+.coderunner-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.coderunner-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.coderunner-results-table tr.is-bad td {
+  background: var(--red-soft);
+}
+
+.coderunner-results-table tr.is-ok td {
+  background: var(--green-soft);
+}
+
+.coderunner-pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.coderunner-stderr {
+  margin-top: 4px;
+  color: var(--red);
+}
+
+.coderunner-badge {
+  display: inline-block;
+  min-width: 1.4em;
+  text-align: center;
+  font-weight: 800;
+}
+
+.coderunner-badge.is-ok { color: var(--green); }
+.coderunner-badge.is-bad { color: var(--red); }
+
+.coderunner-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.coderunner-banner.is-ok { background: var(--green-soft); color: var(--green); }
+.coderunner-banner.is-bad { background: var(--red-soft); color: var(--red); }
+
+.coderunner-toolbar {
+  align-items: center;
+}
+
+.coderunner-kbd-hint {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+.coderunner-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--amber-soft);
+}
+
+.coderunner-hint-title {
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.coderunner-hint-body,
+.coderunner-status,
+.coderunner-explanation {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.coderunner-hint-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+.coderunner-hint-cmd code {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.coderunner-hint-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.coderunner-empty {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.coderunner-fallback {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+/* ---------- Card editor + settings ---------- */
+.coderunner-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.coderunner-ed-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.coderunner-ed-tests-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.coderunner-editor-form .coderunner-ed-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.coderunner-ed-hint {
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+
+.coderunner-ed-tests {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coderunner-ed-test {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-card-subtle);
+}
+
+.coderunner-ed-test-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.coderunner-ed-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.coderunner-ed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.coderunner-ed-field {
+  min-width: 0;
+}
+
+.coderunner-ed-field.is-extra {
+  grid-column: 1 / -1;
+}
+
+/* Vertical resize only: a dragged width would spill over the neighbouring field. */
+.coderunner-ed-grid textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.coderunner-ed-test-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+}
+
+.coderunner-ed-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+}
+
+.coderunner-ed-test-foot .coderunner-ed-mark {
+  width: 68px;
+  padding: 4px 8px;
+}
+
+.coderunner-ed-more {
+  margin-left: auto;
+}
+
+.coderunner-ed-add {
+  width: 100%;
+  justify-content: center;
+}
+
+.coderunner-settings {
+  grid-column: 1 / -1;
+}
+
+.coderunner-summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.coderunner-summary-sub {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.coderunner-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.coderunner-custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coderunner-custom-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+}
+
+.coderunner-custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.coderunner-custom-form input,
+.coderunner-custom-form textarea {
+  width: 100%;
+}
+
+.coderunner-tag {
+  font-size: 10.5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ai-soft);
+  color: var(--text-secondary);
+}
+
+.coderunner-cmd {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.coderunner-settings .coderunner-cmd {
+  overflow-wrap: anywhere;
+}
+
+.coderunner-panel-body .coderunner-table th:last-child {
+  width: 50%;
+}

@@ -1,5 +1,5 @@
 // Force diagram: pick a force, then click where its arrow should end. Called from app.js.
-window.GraphSketchForces = function registerForces(api) {
+window.GraphSketchForces = function registerForces(api, paper) {
   'use strict';
   const Kit = window.GraphSketchKit;
   const Logic = window.ForceLogic;
@@ -89,6 +89,10 @@ window.GraphSketchForces = function registerForces(api) {
     answered: (a) => Array.isArray(a.drawn) && a.drawn.length > 0,
     check: (data, a) => ({ ...Logic.gradeForces(data, a.drawn), userText: words(a.drawn), correctText: words(Logic.parseForces(data.forces)) }),
     solution: (data) => solved(data),
+    print: (data) => ({
+      blocks: [{ kind: 'bank', title: 'Draw the forces that act, from', items: namesOf(data) }, Kit.drawing(picture(data, ''), paper)],
+      answer: [{ kind: 'text', text: words(Logic.parseForces(data.forces)) }, Kit.drawing(solved(data), paper)],
+    }),
     editor: {
       initial: () => ({ scene: 'block', forces: [] }),
       draw(host, draft) {

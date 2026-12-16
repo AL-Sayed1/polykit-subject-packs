@@ -202,6 +202,10 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
       return { right, note, userText: got, correctText: `${want} (${data.smiles})` };
     },
     solution: (data) => `<div>${subscript(Chem.formulaOf(Chem.parseSmiles(data.smiles)))}, written as SMILES <code>${esc(data.smiles)}</code></div>`,
+    print: (data) => ({
+      blocks: [Kit.space()],
+      answer: [{ kind: 'text', text: `${Chem.formulaOf(Chem.parseSmiles(data.smiles))}, written as SMILES ${data.smiles}` }],
+    }),
     editor: {
       initial: () => ({ smiles: '' }),
       draw: moleculeEditor,
@@ -227,6 +231,10 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     answered: (answer) => Array.isArray(answer.atoms) && answer.atoms.length > 0,
     check: (data, answer) => ({ ...Chem.gradeDots(data.smiles, answer), userText: dotText(answer), correctText: dotAnswer(data.smiles) }),
     solution: (data) => `<div>${esc(dotAnswer(data.smiles))}</div>`,
+    print: (data) => ({
+      blocks: [{ kind: 'note', text: 'Draw every atom, bond and lone pair.' }, Kit.space()],
+      answer: [{ kind: 'text', text: dotAnswer(data.smiles) }],
+    }),
     editor: {
       initial: () => ({ smiles: '' }),
       draw: moleculeEditor,

@@ -45,6 +45,7 @@ PolyKitAddons.register('study-essentials', async (api) => {
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram">${boxes}${arrows}</svg>`;
   }
 
+  const PAPER = '.study-essentials-node{fill:#fff;stroke:#555;stroke-width:2}.study-essentials-arrow{stroke:#15803d;stroke-width:2.5}.study-essentials-head{fill:#15803d}.study-essentials-hit{stroke:none}';
   const ring = (n) => Array.from({ length: n }, (_, i) => {
     const angle = (2 * Math.PI * i) / n - Math.PI / 2;
     return { x: Math.round(W / 2 + Math.cos(angle) * 230), y: Math.round(H / 2 + Math.sin(angle) * 165) };
@@ -125,6 +126,15 @@ PolyKitAddons.register('study-essentials', async (api) => {
       const nodes = Logic.nodesOf(data);
       return `${diagram(nodes, ring(nodes.length), Logic.parseLinks(data.links), -1, 'right')}<div>${esc(arrowsText(Logic.parseLinks(data.links)))}</div>`;
     },
+    print(data) {
+      const nodes = Logic.nodesOf(data);
+      const links = Logic.parseLinks(data.links);
+      const sheet = (arrows) => Kit.drawing(diagram(nodes, ring(nodes.length), arrows, -1), PAPER);
+      return {
+        blocks: [{ kind: 'note', text: 'Draw the arrows.' }, sheet([])],
+        answer: [{ kind: 'text', text: arrowsText(links) }, sheet(links)],
+      };
+    },
     editor: {
       initial: () => ({ links: [] }),
       draw(host, draft) {
@@ -177,6 +187,16 @@ PolyKitAddons.register('study-essentials', async (api) => {
       return { ...Logic.gradeLabels(data, a.texts), userText: boxes.map((_, i) => `${i + 1}. ${a.texts[i] || '-'}`).join('; '), correctText: boxes.map((b, i) => `${i + 1}. ${Logic.shown(b.label)}`).join('; ') };
     },
     solution: (data) => picture(data.image, covers(Logic.boxesOf(data), (b) => Logic.shown(b.label), 'is-open')),
+    print(data) {
+      const boxes = Logic.boxesOf(data);
+      return {
+        blocks: [
+          { kind: 'picture', src: data.image, zones: boxes.map((b, i) => ({ x: b.x, y: b.y, w: b.w, h: b.h, label: String(i + 1) })) },
+          { kind: 'rows', rows: boxes.map((_, i) => [String(i + 1), '']) },
+        ],
+        answer: [{ kind: 'rows', rows: boxes.map((b, i) => [String(i + 1), Logic.shown(b.label)]) }],
+      };
+    },
     editor: {
       initial: () => ({ image: '', boxes: [] }),
       ownPreview: true,

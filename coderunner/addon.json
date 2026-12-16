@@ -1,0 +1,103 @@
+{
+  "id": "coderunner",
+  "name": "CodeRunner",
+  "version": "1.0.0",
+  "description": "Study Hub programming questions, checked by running your code on your own computer. Imports Moodle CodeRunner quizzes.",
+  "author": "AL-Sayed1",
+  "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
+  "polykit": ">=3.1.0",
+  "main": "main/index.js",
+  "renderer": {
+    "scripts": [
+      "shared/languages.js",
+      "shared/model.js",
+      "app/highlight.js",
+      "app/editKit.js",
+      "app/editor.js",
+      "app/question.js",
+      "app/cardEditor.js",
+      "app/settings.js",
+      "app/app.js"
+    ],
+    "styles": [
+      "styles/coderunner.css"
+    ]
+  },
+  "questionTypes": [
+    {
+      "name": "code",
+      "label": "CodeRunner",
+      "description": "The person writes a program; PolyKit runs it against the test cases when they click Check. Creating a card never runs code.",
+      "fields": {
+        "language": {
+          "type": "string",
+          "description": "python3, nodejs, typescript, java, c, cpp, csharp, go, rust, … or a custom toolchain id.",
+          "required": true
+        },
+        "test_cases": {
+          "type": "array",
+          "description": "At least one { code?, stdin?, expected, hidden?, mark?, use_as_example? }.",
+          "required": true,
+          "items": "object"
+        },
+        "code_template": {
+          "type": "enum",
+          "description": "\"function\": each test's code runs after the answer. \"program\": the answer reads each test's stdin.",
+          "values": [
+            "function",
+            "program"
+          ]
+        },
+        "answer_preload": {
+          "type": "string",
+          "description": "Starter code shown in the editor."
+        },
+        "sample_answer": {
+          "type": "string",
+          "description": "Model solution, shown after checking."
+        },
+        "time_limit_sec": {
+          "type": "number",
+          "description": "Per-test time limit, 1 to 20 seconds (default 5)."
+        },
+        "compare_mode": {
+          "type": "enum",
+          "description": "Output comparison: ignore trailing spaces (default) or exact.",
+          "values": [
+            "trim",
+            "exact"
+          ]
+        },
+        "memory_limit_mb": {
+          "type": "number",
+          "description": "Stored from the source; not enforced."
+        },
+        "moodle_type": {
+          "type": "string",
+          "description": "The Moodle coderunnertype, if imported."
+        }
+      },
+      "example": {
+        "prompt": "Write add(a, b) that returns their sum.",
+        "data": {
+          "language": "python3",
+          "code_template": "function",
+          "answer_preload": "def add(a, b):\n    pass",
+          "sample_answer": "def add(a, b):\n    return a + b",
+          "test_cases": [
+            {
+              "code": "print(add(2, 3))",
+              "expected": "5",
+              "use_as_example": true
+            },
+            {
+              "code": "print(add(-1, 1))",
+              "expected": "0",
+              "hidden": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

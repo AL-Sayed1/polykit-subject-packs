@@ -28,6 +28,35 @@ PolyKitAddons.register('atlas', async (api) => {
     return [west + 180, 90 - north, east - west, north - south];
   };
 
+  const PAPER = '.atlas-land path{fill:#eee;stroke:#666;stroke-width:.6;vector-effect:non-scaling-stroke}.atlas-land path.atlas-right,.atlas-pin{fill:#15803d}';
+  /** A ring at a tenth of a degree, without repeated points, or '' when it lies outside the frame. */
+  function ringPath(r, [x, y, w, h]) {
+    let d = '';
+    let last = '';
+    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i < r.length; i += 2) {
+      const px = r[i] + 180;
+      const py = 90 - r[i + 1];
+      [left, right, top, bottom] = [Math.min(left, px), Math.max(right, px), Math.min(top, py), Math.max(bottom, py)];
+      const point = `${+px.toFixed(1)} ${+py.toFixed(1)}`;
+      if (point !== last) d += `${d ? 'L' : 'M'}${point}`;
+      last = point;
+    }
+    return right < x || left > x + w || bottom < y || top > y + h ? '' : `${d}Z`;
+  }
+
+  /** The map as a still picture for a printed deck, with a pin or one country coloured. */
+  function printed(region, { pin = null, lit = '' } = {}) {
+    const box = boxOf(region);
+    const at = lit ? MAP.indexOf(Atlas.findCountry(MAP, lit)) : -1;
+    const countries = MAP.map((c, i) => {
+      const d = c.rings.map((r) => ringPath(r, box)).join('');
+      return d ? `<path${i === at ? ' class="atlas-right"' : ''} d="${d}" />` : '';
+    }).join('');
+    const mark = pin ? `<circle cx="${pin.lon + 180}" cy="${90 - pin.lat}" r="${box[2] / 110}" class="atlas-pin" />` : '';
+    return Kit.drawing(`<svg viewBox="${box.join(' ')}"><g class="atlas-land">${countries}</g>${mark}</svg>`, PAPER);
+  }
+
   /**
    * A map that zooms and drags. onPick gets { lon, lat } on a click. marks: [{ lon, lat, kind }]; lit: country names to
    * colour, [{ name, kind }].
@@ -109,6 +138,10 @@ PolyKitAddons.register('atlas', async (api) => {
     answered: (a) => Number.isFinite(a.lat) && Number.isFinite(a.lon),
     check: (data, answer) => ({ ...Atlas.gradePlace(data, answer), userText: coords(answer), correctText: `${data.name || 'The place'} (${coords(data)})` }),
     solution: (data) => `<div>${esc(data.name || 'The place')}, ${esc(coords(data))}</div>`,
+    print: (data) => ({
+      blocks: [{ kind: 'note', text: 'Mark the place on the map.' }, printed(regionOf(data))],
+      answer: [{ kind: 'text', text: `${data.name || 'The place'}, ${coords(data)}` }, printed(regionOf(data), { pin: data })],
+    }),
     editor: {
       initial: () => ({ name: '', region: 'world', tolerance_km: 250 }),
       ownPreview: true,
@@ -175,6 +208,13 @@ PolyKitAddons.register('atlas', async (api) => {
     },
     solution(data) {
       return `<div>${esc(Atlas.findCountry(MAP, data.country).name)}</div>`;
+    },
+    print(data) {
+      const name = Atlas.findCountry(MAP, data.country).name;
+      return {
+        blocks: [{ kind: 'note', text: 'Shade the country on the map.' }, printed(regionOf(data))],
+        answer: [{ kind: 'text', text: name }, printed(regionOf(data), { lit: name })],
+      };
     },
     editor: {
       initial: () => ({ country: '', region: 'world' }),

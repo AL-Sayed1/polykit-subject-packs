@@ -14,6 +14,9 @@ PolyKitAddons.register('graph-sketch', async (api) => {
       return err.message;
     }
   };
+  // The colours a graph has on paper.
+  const PAPER = '.graph-sketch-grid{stroke:#ddd;fill:none}.graph-sketch-axis{stroke:#555;stroke-width:1.5}.graph-sketch-line,.graph-sketch-truth{fill:none;stroke:#1a56db;stroke-width:3}.graph-sketch-truth{stroke:#15803d}.graph-sketch-truth-head{fill:#15803d}.graph-sketch-body{fill:#eee;stroke:#111;stroke-width:2}.graph-sketch-ground{stroke:#555;stroke-width:3}.graph-sketch-target{fill:none;stroke:#444;stroke-width:4;stroke-dasharray:10 7}.graph-sketch-mark{fill:#111}';
+  const sheet = (inner) => Kit.drawing(`<svg viewBox="0 0 ${W} ${H}">${inner}</svg>`, PAPER);
   const niceStep = (span) => {
     const raw = span / 10;
     const unit = 10 ** Math.floor(Math.log10(raw));
@@ -155,6 +158,10 @@ PolyKitAddons.register('graph-sketch', async (api) => {
       return { ...res, userText: res.right ? 'A matching sketch' : 'A sketch that does not match', correctText: `y = ${data.expression}` };
     },
     solution: (data) => `<div>y = ${esc(data.expression)}</div>${truePath(data)}`,
+    print: (data) => ({
+      blocks: [sheet(plane(Graph.windowOf(data)).grid)],
+      answer: [{ kind: 'text', text: `y = ${data.expression}` }, Kit.drawing(truePath(data), PAPER)],
+    }),
     editor: {
       initial: () => ({ expression: '', x_min: -5, x_max: 5, y_min: -5, y_max: 5 }),
       draw(host, draft) {
@@ -219,6 +226,18 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     answered: (a) => Boolean(String(a.typed || '').trim()),
     check: (data, a) => ({ ...Graph.gradeMatch(data, a.typed), userText: `y = ${a.typed}`, correctText: `y = ${data.expression}` }),
     solution: (data) => `<div>y = ${esc(data.expression)}</div>${truePath(data)}`,
+    print(data) {
+      const p = plane(Graph.windowOf(data));
+      const points = data.show === 'points';
+      return {
+        blocks: [
+          { kind: 'note', text: `Write an equation whose graph ${points ? 'passes through every point' : 'covers the dashed curve'}.` },
+          sheet(p.grid + (points ? dotsOn(p, marksOf(data)) : curve(data, data.expression, 'graph-sketch-target'))),
+          { kind: 'text', text: 'y = ______________________________' },
+        ],
+        answer: [{ kind: 'text', text: `y = ${data.expression}` }, Kit.drawing(truePath(data), PAPER)],
+      };
+    },
     editor: {
       initial: () => ({ expression: '', x_min: -5, x_max: 5, y_min: -5, y_max: 5, show: 'curve', plot: 'live' }),
       preview: (data) => {
@@ -241,7 +260,7 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     },
   }) });
 
-  window.GraphSketchForces(api);
+  window.GraphSketchForces(api, PAPER);
 
   api.help.addPages([
     {

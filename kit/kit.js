@@ -118,6 +118,13 @@
     }
 
     return {
+      ...(spec.print ? {
+        print(card) {
+          const data = dataOf(card);
+          if (spec.problem(data)) return { blocks: [{ kind: 'lines', count: 6 }], answer: [{ kind: 'text', text: card.answerText || '' }] };
+          return spec.print(data, card);
+        },
+      } : {}),
       name: spec.name,
       label: spec.label,
       render,
@@ -166,6 +173,15 @@
       },
     };
   }
+
+  /** An SVG for a printed deck. It is shown there as a picture, so its look has to be inside it. */
+  function drawing(svg, css = '') {
+    const [, , w, h] = String(svg.match(/viewBox="([^"]+)"/)?.[1] || '0 0 640 400').split(/\s+/).map(Number);
+    const sized = svg.replace('<svg', `<svg width="640" height="${Math.round((640 * h) / w)}"`);
+    return { kind: 'drawing', svg: sized.replace('>', `><style>text{font-family:sans-serif;fill:#111}${css}</style>`) };
+  }
+  /** An empty frame to draw in by hand. */
+  const space = (height = 260) => drawing(`<svg viewBox="0 0 640 ${height}"><rect x="1" y="1" width="638" height="${height - 2}" rx="8" fill="none" stroke="#999" stroke-dasharray="6 5" /></svg>`);
 
   const element = (host, tag, className, html = '') => {
     const el = host.ownerDocument.createElement(tag);
@@ -244,6 +260,8 @@
     grid,
     rows,
     svgPoint,
+    drawing,
+    space,
     type: definition,
   };
 })(window);

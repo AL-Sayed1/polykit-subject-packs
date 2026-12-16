@@ -163,6 +163,18 @@ PolyKitAddons.register('circuit-bench', async (api) => {
       return { ...res, userText: `A circuit with ${answer.gates.length} ${answer.gates.length === 1 ? 'gate' : 'gates'}`, correctText: describe(data) };
     },
     solution: (data) => `<div>${esc(describe(data))}</div>`,
+    print(data) {
+      const card = Circuit.read(data);
+      const table = [[...card.inputs, ...card.outputs], ...Circuit.rows(card.inputs).map((row) => [...card.inputs.map((n) => String(+row[n])), ...card.outputs.map((o) => String(+card.wanted[o](row)))])];
+      return {
+        blocks: [
+          { kind: 'rows', rows: table },
+          { kind: 'note', text: `Draw a circuit for this table using ${card.allowed.join(', ')}${card.maxGates ? `, at most ${card.maxGates} gates` : ''}.` },
+          Kit.space(),
+        ],
+        answer: [{ kind: 'text', text: describe(data) }],
+      };
+    },
     editor: {
       initial: () => ({ inputs: ['A', 'B'], outputs: {} }),
       preview: (data) => truthTable(data),
