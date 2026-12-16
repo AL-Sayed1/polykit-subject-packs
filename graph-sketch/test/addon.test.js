@@ -19,6 +19,17 @@ test('expressions are read without eval', () => {
   assert.throws(() => Graph.compile('x +'), /ends too soon/);
 });
 
+test('forces need the right names, directions and proportions', () => {
+  const Force = require('../app/forces-logic.js');
+  const data = { forces: ['Weight: down 10', 'Normal: up 10', 'Push: right 4'] };
+  const drawn = (w, n, p) => [{ name: 'Weight', angle: 270, size: w }, { name: 'Normal', angle: 90, size: n }, { name: 'Push', angle: 0, size: p }];
+  assert.equal(Force.gradeForces(data, drawn(150, 145, 62)).right, true);
+  assert.match(Force.gradeForces(data, drawn(150, 150, 150)).note, /Push is too long/);
+  assert.match(Force.gradeForces(data, drawn(150, 150, 60).slice(1)).note, /missing/);
+  assert.match(Force.gradeForces(data, [...drawn(150, 150, 60), { name: 'Tension', angle: 0, size: 9 }]).note, /does not act/);
+  assert.throws(() => Force.parseForces(['Weight down']), /Name: direction size/);
+});
+
 test('a sketch passes only when it follows the curve', () => {
   const data = { expression: 'x^2 - 4', x_min: -4, x_max: 4, y_min: -5, y_max: 6 };
   const truth = (x) => x * x - 4;
@@ -30,26 +41,3 @@ test('a sketch passes only when it follows the curve', () => {
   assert.equal(Graph.gradeSketch(data, scribble).right, false, 'covering the grid does not pass');
 });
 
-test('market shifts move price and quantity the right way', () => {
-  assert.deepEqual(Graph.outcome('supply', 'left'), { price: 'up', quantity: 'down' });
-  assert.deepEqual(Graph.outcome('demand', 'right'), { price: 'up', quantity: 'up' });
-  const data = { curve: 'supply', direction: 'left' };
-  assert.equal(Graph.gradeShift(data, { curve: 'supply', direction: 'left', price: 'up', quantity: 'down' }).right, true);
-  assert.equal(Graph.gradeShift(data, { curve: 'demand', direction: 'left', price: 'up', quantity: 'down' }).right, false);
-});
-
-test('Study Hub: the shift question in Exam Mode', async () => {
-  const h = await loadAddon(DIR, { quiet: true });
-  try {
-    const q = h.app.question('shift', { mode: 'exam', card: { prompt: 'Frost', data: { curve: 'supply', direction: 'left' } } });
-    const press = (key, value) => q.stage.querySelector(`[data-key="${key}"][data-value="${value}"]`).click();
-    press('curve', 'supply');
-    press('direction', 'left');
-    assert.equal(q.isAnswered(), false);
-    press('price', 'up');
-    press('quantity', 'down');
-    assert.equal(q.grade().kind, 'correct');
-  } finally {
-    await h.close();
-  }
-});

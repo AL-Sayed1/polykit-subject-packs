@@ -268,119 +268,14 @@ PolyKitAddons.register('study-essentials', async (api) => {
     });
   }
 
-  // ---------------------------------------------------------------- list them all
-  api.study.registerQuestionType({ name: 'list', label: 'List them all', ...Kit.type({
-    name: 'list',
-    label: 'List them all',
-    problem: (data) => attempt(() => Logic.listOf(data)),
-    draw(board, { data, answer, readOnly, onChange }) {
-      const { items, need } = Logic.listOf(data);
-      board.innerHTML = `<p class="study-essentials-hint">One per line, in any order. ${need < items.length ? `Name any ${need} of ${items.length}.` : `There are ${items.length}.`}</p>
-        <textarea class="textarea study-essentials-list" rows="${Math.min(10, need + 1)}" ${readOnly ? 'disabled' : ''} aria-label="Your list"></textarea>`;
-      const input = board.querySelector('textarea');
-      input.value = (answer?.typed || []).join('\n');
-      input.addEventListener('input', () => onChange({ typed: input.value.split('\n') }));
-    },
-    answered: (a) => Array.isArray(a.typed) && a.typed.some((t) => String(t).trim()),
-    check: (data, a) => ({ ...Logic.gradeList(data, a.typed), userText: a.typed.map((t) => t.trim()).filter(Boolean).join(', '), correctText: Logic.listOf(data).items.map(Logic.shown).join(', ') }),
-    solution: (data) => `<ul>${Logic.listOf(data).items.map((i) => `<li>${esc(Logic.shown(i))}</li>`).join('')}</ul>`,
-    editor: {
-      initial: () => ({ items: [] }),
-      draw(host, draft) {
-        draft.itemsText ??= (draft.items || []).join('\n');
-        textarea(host, draft, 'itemsText', 'Items, one per line. Separate other accepted spellings with |', 'Product\nPrice\nPlace\nPromotion');
-        Kit.field(host, draft, 'need', 'How many must be named (empty for all)', { type: 'number' });
-      },
-      collect(draft) {
-        const data = { items: lines(draft.itemsText) };
-        if (draft.need > 0) data.need = draft.need;
-        const error = attempt(() => Logic.listOf(data));
-        return error ? { error } : { data, answerText: data.items.map(Logic.shown).join(', ') };
-      },
-    },
-  }) });
-
-  // ---------------------------------------------------------------- highlight the text
-  const passage = (words, cls) => `<div class="study-essentials-passage">${words.map((w, i) => `<button type="button" class="study-essentials-word ${cls(i)}" data-word="${i}">${esc(w.text)}</button>${w.br ? '<br />' : ' '}`).join('')}</div>`;
-
-  api.study.registerQuestionType({ name: 'highlight', label: 'Highlight the text', ...Kit.type({
-    name: 'highlight',
-    label: 'Highlight the text',
-    problem: (data) => attempt(() => Logic.parseMarked(data.text)),
-    draw(board, { data, answer, readOnly, onChange }) {
-      const { words } = Logic.parseMarked(data.text);
-      const chosen = new Set(answer?.picked || []);
-      board.innerHTML = `${readOnly ? '' : '<p class="study-essentials-hint">Click words to highlight them, or drag across several.</p>'}${passage(words, (i) => (chosen.has(i) ? 'is-picked' : ''))}`;
-      if (readOnly) return;
-      let painting = null;
-      let painted = false;
-      const set = (el, on) => {
-        const i = Number(el.dataset.word);
-        if (chosen.has(i) === on) return;
-        if (on) chosen.add(i);
-        else chosen.delete(i);
-        el.classList.toggle('is-picked', on);
-        el.setAttribute('aria-pressed', String(on));
-        onChange({ picked: [...chosen].sort((a, b) => a - b) });
-      };
-      const box = board.querySelector('.study-essentials-passage');
-      // A drag paints; a single click (mouse or keyboard) toggles. `painted` stops a drag's click from undoing it.
-      let first = null;
-      box.addEventListener('pointerdown', (e) => {
-        first = e.target.closest('[data-word]');
-        painted = false;
-        painting = first ? !chosen.has(Number(first.dataset.word)) : null;
-      });
-      box.addEventListener('pointerover', (e) => {
-        const word = e.target.closest('[data-word]');
-        if (painting === null || !word || word === first || !e.buttons) return;
-        painted = true;
-        set(first, painting);
-        set(word, painting);
-      });
-      box.addEventListener('pointerup', () => { painting = null; });
-      box.addEventListener('click', (e) => {
-        const word = e.target.closest('[data-word]');
-        if (word && !painted) set(word, !chosen.has(Number(word.dataset.word)));
-        painted = false;
-      });
-    },
-    answered: (a) => Array.isArray(a.picked) && a.picked.length > 0,
-    check(data, a) {
-      const { words, phrases } = Logic.parseMarked(data.text);
-      const text = (list) => list.map((i) => words[i]?.text).filter(Boolean).join(' ');
-      return { ...Logic.gradeHighlight(data, a.picked), userText: text(a.picked), correctText: phrases.map(text).join('; ') };
-    },
-    solution(data) {
-      const { words, phrases } = Logic.parseMarked(data.text);
-      const target = new Set(phrases.flat());
-      return passage(words, (i) => (target.has(i) ? 'is-right' : ''));
-    },
-    editor: {
-      initial: () => ({ text: '' }),
-      draw(host, draft) {
-        textarea(host, draft, 'text', 'Passage, with [[double brackets]] around what should be highlighted', 'The cell uses [[mitochondria]] to release energy.');
-      },
-      collect(draft) {
-        const data = { text: String(draft.text || '').trim() };
-        const error = attempt(() => Logic.parseMarked(data.text));
-        if (error) return { error };
-        const { words, phrases } = Logic.parseMarked(data.text);
-        return { data, answerText: phrases.map((p) => p.map((i) => words[i].text).join(' ')).join('; ') };
-      },
-    },
-  }) });
-
   api.help.addPages([{
     id: 'study-essentials-help',
     title: 'Study Essentials',
-    summary: 'Four question types for any subject.',
+    summary: 'Two question types for any subject.',
     icon: 'book',
     sections: [
       { id: 'connect', title: 'Connect the diagram', blocks: [['p', 'Click a box, then the box its arrow points to. Click an arrow to remove it, and drag boxes to tidy up. Every arrow has to be there, pointing the right way, and no others.']] },
       { id: 'labels', title: 'Hidden labels', blocks: [['p', 'Type what is under each numbered box. Capitals, punctuation and a final s do not matter.'], ['p', 'To make a card, choose a picture, drag across each label to cover it, and type what it says.']] },
-      { id: 'list', title: 'List them all', blocks: [['p', 'Type one item per line, in any order. The result shows how many you got. A line that is not on the list is forgiven once or twice, so guessing everything does not pass.']] },
-      { id: 'highlight', title: 'Highlight the text', blocks: [['p', 'Click words, or drag across them. Each wanted phrase needs most of its words, with little or nothing extra.'], ['p', 'To make a card, paste a passage and put [[double brackets]] around what should be highlighted.']] },
       { id: 'cards', title: 'Making cards', blocks: [['p', 'In a Study Hub deck, add a card and choose one of the Study Essentials types. You can also ask an AI assistant connected to PolyKit to write them. Hidden labels needs a picture, which is easiest to add yourself.']] },
     ],
   }]);

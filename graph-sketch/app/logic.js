@@ -142,22 +142,6 @@
     return { right: true };
   }
 
-  const SHIFTS = ['left', 'right'];
-  /** What a shift does to the equilibrium price and quantity. */
-  function outcome(curve, direction) {
-    const up = direction === 'right';
-    if (curve === 'demand') return { price: up ? 'up' : 'down', quantity: up ? 'up' : 'down' };
-    return { price: up ? 'down' : 'up', quantity: up ? 'up' : 'down' };
-  }
-
-  function gradeShift(data, answer) {
-    const want = outcome(data.curve, data.direction);
-    if (answer.curve !== data.curve) return { right: false, note: `It is the ${data.curve} curve that moves.` };
-    if (answer.direction !== data.direction) return { right: false, note: `The ${data.curve} curve moves ${data.direction}, not ${answer.direction}.` };
-    if (answer.price !== want.price || answer.quantity !== want.quantity) return { right: false, note: `The shift is right: now price goes ${want.price} and quantity goes ${want.quantity}.` };
-    return { right: true };
-  }
-
-  root.GraphLogic = { compile, windowOf, gradeSketch, gradeShift, outcome, SHIFTS };
+  root.GraphLogic = { compile, windowOf, gradeSketch };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GraphLogic;
 })(typeof window !== 'undefined' ? window : globalThis);

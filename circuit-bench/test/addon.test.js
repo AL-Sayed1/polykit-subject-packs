@@ -41,3 +41,18 @@ test('Study Hub: wiring a NOT gate answers the question', async () => {
     await h.close();
   }
 });
+
+test('a state machine is judged by the strings it accepts', () => {
+  const Machine = require('../app/machine-logic.js');
+  const move = (from, symbol, to) => ({ from, symbol, to });
+  const ends01 = {
+    states: [{ id: 's1' }, { id: 's2' }, { id: 's3', accept: true }],
+    moves: [move('s1', '0', 's2'), move('s1', '1', 's1'), move('s2', '0', 's2'), move('s2', '1', 's3'), move('s3', '0', 's2'), move('s3', '1', 's1')],
+  };
+  const data = { pattern: '(0|1)*01' };
+  assert.equal(Machine.grade(data, ends01).right, true);
+  assert.match(Machine.grade(data, { ...ends01, moves: ends01.moves.slice(0, 5) }).note, /should accept|should reject/);
+  assert.match(Machine.grade({ ...data, max_states: 2 }, ends01).note, /at most 2/);
+  assert.throws(() => Machine.read({ pattern: '(0|1' }), /Cannot read/);
+  assert.throws(() => Machine.read({ pattern: '.*' }), /only the alphabet/);
+});

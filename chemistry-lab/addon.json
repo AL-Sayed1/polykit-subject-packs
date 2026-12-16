@@ -2,32 +2,57 @@
   "id": "chemistry-lab",
   "name": "Chemistry Lab",
   "version": "1.0.0",
-  "description": "Study Hub questions where you balance equations and draw molecules, checked by the rules of chemistry.",
+  "description": "Study Hub questions where you draw molecules and electron dot structures, checked by the rules of chemistry.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
   "polykit": ">=3.0.3",
   "renderer": {
-    "scripts": ["app/kit.js", "app/logic.js", "app/app.js"],
-    "styles": ["styles/kit.css", "styles/pack.css"]
+    "scripts": [
+      "app/kit.js",
+      "app/logic.js",
+      "app/app.js"
+    ],
+    "styles": [
+      "styles/kit.css",
+      "styles/pack.css"
+    ]
   },
   "questionTypes": [
-    {
-      "name": "balance",
-      "label": "Balance an equation",
-      "description": "The person types the coefficient of every substance. Checked by counting atoms; lowest whole numbers required.",
-      "fields": {
-        "equation": { "type": "string", "required": true, "description": "Unbalanced equation, substances joined by ' + ' and the sides by ' -> '. Formulas such as Ca(OH)2 and CuSO4·5H2O. No charges or state symbols." }
-      },
-      "example": { "prompt": "Balance the combustion of propane.", "data": { "equation": "C3H8 + O2 -> CO2 + H2O" } }
-    },
     {
       "name": "molecule",
       "label": "Draw a molecule",
       "description": "The person draws the structure. Checked atom by atom and bond by bond.",
       "fields": {
-        "smiles": { "type": "string", "required": true, "description": "SMILES of the molecule to draw. Elements B C N O P S F Cl Br I, branches, rings, = and #, aromatic lower case. No charges, isotopes or stereochemistry." }
+        "smiles": {
+          "type": "string",
+          "required": true,
+          "description": "SMILES of the molecule to draw. Elements B C N O P S F Cl Br I, branches, rings, = and #, aromatic lower case. No charges, isotopes or stereochemistry."
+        }
       },
-      "example": { "prompt": "Draw ethanoic acid.", "data": { "smiles": "CC(=O)O" } }
+      "example": {
+        "prompt": "Draw ethanoic acid.",
+        "data": {
+          "smiles": "CC(=O)O"
+        }
+      }
+    },
+    {
+      "name": "dots",
+      "label": "Electron dot structure",
+      "description": "The person draws every atom, bond and lone pair of a neutral molecule.",
+      "fields": {
+        "smiles": {
+          "type": "string",
+          "required": true,
+          "description": "SMILES of a small neutral molecule. Same elements as the molecule type. No charges or radicals."
+        }
+      },
+      "example": {
+        "prompt": "Draw the electron dot structure of carbon dioxide.",
+        "data": {
+          "smiles": "O=C=O"
+        }
+      }
     }
   ]
 }

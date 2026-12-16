@@ -1,4 +1,4 @@
-// Graph Sketch: two Study Hub question types, sketching a function and shifting supply or demand.
+// Graph Sketch: two Study Hub question types, sketching a function and drawing a force diagram (forces.js).
 PolyKitAddons.register('graph-sketch', async (api) => {
   'use strict';
   const Kit = window.GraphSketchKit;
@@ -141,102 +141,59 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     },
   }) });
 
-  // ---------------------------------------------------------------- shift supply or demand
-  const market = (curve, direction) => {
-    const move = direction === 'right' ? 90 : direction === 'left' ? -90 : 0;
-    const line = (name, x1, y1, x2, y2) => {
-      const base = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="graph-sketch-${name}" /><text x="${x2 + 6}" y="${y2}" font-size="12">${name === 'demand' ? 'D' : 'S'}</text>`;
-      if (curve !== name || !move) return base;
-      return `${base}<line x1="${x1 + move}" y1="${y1}" x2="${x2 + move}" y2="${y2}" class="graph-sketch-${name} graph-sketch-moved" /><text x="${x2 + move + 6}" y="${y2}" font-size="12">${name === 'demand' ? 'D′' : 'S′'}</text>`;
-    };
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Supply and demand">
-      <line x1="60" y1="20" x2="60" y2="360" class="graph-sketch-axis" /><line x1="60" y1="360" x2="580" y2="360" class="graph-sketch-axis" />
-      <text x="14" y="30" font-size="12">Price</text><text x="520" y="385" font-size="12">Quantity</text>
-      ${line('demand', 150, 60, 460, 320)}${line('supply', 150, 320, 460, 60)}</svg>`;
-  };
 
-  function drawShift(board, { answer, readOnly, onChange }) {
-    const state = { ...(answer || {}) };
-    const row = (label, key, options) => `<div class="graph-sketch-tools"><span>${label}</span>${options.map(([v, t]) => `<button type="button" class="btn btn-sm" data-key="${key}" data-value="${v}" ${readOnly ? 'disabled' : ''}>${t}</button>`).join('')}</div>`;
-    board.innerHTML = `${row('Which curve moves?', 'curve', [['demand', 'Demand'], ['supply', 'Supply']])}${row('Which way?', 'direction', [['left', 'Left'], ['right', 'Right']])}
-      <div class="graph-sketch-canvas"></div>${row('Price goes', 'price', [['up', 'Up'], ['down', 'Down']])}${row('Quantity goes', 'quantity', [['up', 'Up'], ['down', 'Down']])}`;
-    const redraw = () => {
-      board.querySelector('.graph-sketch-canvas').innerHTML = market(state.curve, state.direction);
-      board.querySelectorAll('[data-key]').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.key] === b.dataset.value)));
-    };
-    redraw();
-    board.querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', () => {
-      state[b.dataset.key] = b.dataset.value;
-      redraw();
-      onChange({ ...state });
-    }));
-  }
+  window.GraphSketchForces(api);
 
-  const sentence = (a) => `${a.curve} shifts ${a.direction}; price ${a.price}, quantity ${a.quantity}`;
-  const fullAnswer = (data) => ({ curve: data.curve, direction: data.direction, ...Graph.outcome(data.curve, data.direction) });
-
-  api.study.registerQuestionType({ name: 'shift', label: 'Shift supply or demand', ...Kit.type({
-    name: 'shift',
-    label: 'Shift supply or demand',
-    problem: (data) => (['demand', 'supply'].includes(data.curve) && Graph.SHIFTS.includes(data.direction) ? '' : 'It needs a curve (demand or supply) and a direction (left or right).'),
-    draw: drawShift,
-    answered: (a) => Boolean(a.curve && a.direction && a.price && a.quantity),
-    check: (data, answer) => ({ ...Graph.gradeShift(data, answer), userText: sentence(answer), correctText: sentence(fullAnswer(data)) }),
-    solution: (data) => `<div>${esc(sentence(fullAnswer(data)))}</div>${market(data.curve, data.direction)}`,
-    editor: {
-      initial: () => ({ curve: 'demand', direction: 'right' }),
-      draw(host, draft) {
-        Kit.field(host, draft, 'curve', 'Curve that moves', { options: [['demand', 'Demand'], ['supply', 'Supply']] });
-        Kit.field(host, draft, 'direction', 'Direction', { options: [['right', 'Right (more)'], ['left', 'Left (less)']] });
-      },
-      collect: (draft) => ({ data: { curve: draft.curve, direction: draft.direction }, answerText: sentence(fullAnswer(draft)) }),
-    },
-  }) });
-
-  api.help.addPages([{
-    "id": "graph-sketch-help",
-    "title": "Graph Sketch",
-    "summary": "Sketch functions and shift supply and demand in the Study Hub.",
-    "icon": "activity",
-    "sections": [
-      {
-        "id": "function",
-        "title": "Sketching a function",
-        "blocks": [
-          [
-            "p",
-            "Draw the curve across the whole grid with a mouse, finger or pen. Use Undo to remove your last line."
-          ],
-          [
-            "p",
-            "It does not need to be neat. It has to stay close to the curve and pass through the points where the curve crosses the axes."
+  api.help.addPages([
+    {
+      "id": "graph-sketch-help",
+      "title": "Graph Sketch",
+      "summary": "Sketch functions and draw force diagrams in the Study Hub.",
+      "icon": "activity",
+      "sections": [
+        {
+          "id": "function",
+          "title": "Sketching a function",
+          "blocks": [
+            [
+              "p",
+              "Draw the curve across the whole grid with a mouse, finger or pen. Use Undo to remove your last line."
+            ],
+            [
+              "p",
+              "It does not need to be neat. It has to stay close to the curve and pass through the points where the curve crosses the axes."
+            ]
           ]
-        ]
-      },
-      {
-        "id": "shift",
-        "title": "Supply and demand",
-        "blocks": [
-          [
-            "p",
-            "Pick the curve that moves and which way, then say what happens to price and to quantity."
+        },
+        {
+          "id": "forces",
+          "title": "Force diagrams",
+          "blocks": [
+            [
+              "p",
+              "Pick a force, then click where its arrow should end. Longer arrows mean bigger forces. Draw only the forces that act."
+            ],
+            [
+              "p",
+              "Directions have to be within about 10 degrees, and the lengths in roughly the right proportion."
+            ]
           ]
-        ]
-      },
-      {
-        "id": "cards",
-        "title": "Making cards",
-        "blocks": [
-          [
-            "p",
-            "In a Study Hub deck, add a card and choose one of the Graph Sketch types. For a graph, type the function (for example x^2 - 4) and choose a window that shows its shape."
-          ],
-          [
-            "p",
-            "You can also ask an AI assistant connected to PolyKit to write these cards for you."
+        },
+        {
+          "id": "cards",
+          "title": "Making cards",
+          "blocks": [
+            [
+              "p",
+              "In a Study Hub deck, add a card and choose one of the Graph Sketch types. For a graph, type the function (for example x^2 - 4) and choose a window that shows its shape."
+            ],
+            [
+              "p",
+              "You can also ask an AI assistant connected to PolyKit to write these cards for you."
+            ]
           ]
-        ]
-      }
-    ]
-  }]);
+        }
+      ]
+    }
+  ]);
 });

@@ -4,11 +4,11 @@ Five addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kin
 
 | Pack | Questions |
 | --- | --- |
-| **Chemistry Lab** | Balance an equation. Draw a molecule, checked atom by atom. |
-| **Graph Sketch** | Sketch the curve of a function. Shift supply or demand and say what happens to price and quantity. |
+| **Chemistry Lab** | Draw a molecule or an electron dot structure, checked atom by atom. |
+| **Graph Sketch** | Sketch the curve of a function. Draw the forces on an object. |
 | **Atlas** | Pin a place on the map. Find a country. |
-| **Circuit Bench** | Wire logic gates so the circuit matches a truth table. |
-| **Study Essentials** | For any subject: connect a diagram, recall hidden labels on a picture, list them all, highlight phrases in a passage. |
+| **Circuit Bench** | Wire logic gates to match a truth table. Build a state machine that accepts the right strings. |
+| **Study Essentials** | For any subject: connect a diagram, recall hidden labels on a picture. |
 
 ## Install
 

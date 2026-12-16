@@ -3,3 +3,8 @@
 .circuit-bench-pin.is-picked { fill: var(--accent); stroke: var(--accent); }
 .circuit-bench-wire { fill: none; stroke: var(--accent); stroke-width: 3; cursor: pointer; }
 .circuit-bench-canvas text { pointer-events: none; }
+.circuit-bench-head { fill: var(--accent); }
+.circuit-bench-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
+.circuit-bench-state { fill: var(--bg-input); stroke: var(--text-secondary); stroke-width: 2; cursor: pointer; }
+.circuit-bench-state.is-picked { stroke: var(--accent); stroke-width: 4; }
+.circuit-bench-accept { fill: none; stroke: var(--text-secondary); stroke-width: 1.5; pointer-events: none; }

@@ -2,13 +2,22 @@
   "id": "graph-sketch",
   "name": "Graph Sketch",
   "version": "1.0.0",
-  "description": "Study Hub questions where you sketch a function or shift supply and demand, checked against the maths.",
+  "description": "Study Hub questions where you sketch a function or draw the forces on an object, checked by rule.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
   "polykit": ">=3.0.3",
   "renderer": {
-    "scripts": ["app/kit.js", "app/logic.js", "app/app.js"],
-    "styles": ["styles/kit.css", "styles/pack.css"]
+    "scripts": [
+      "app/kit.js",
+      "app/logic.js",
+      "app/forces-logic.js",
+      "app/forces.js",
+      "app/app.js"
+    ],
+    "styles": [
+      "styles/kit.css",
+      "styles/pack.css"
+    ]
   },
   "questionTypes": [
     {
@@ -16,23 +25,84 @@
       "label": "Sketch a graph",
       "description": "The person draws y = f(x) freehand. Checked against the function, including where it crosses the axes.",
       "fields": {
-        "expression": { "type": "string", "required": true, "description": "Function of x with + - * / ^, brackets, sin cos tan sqrt abs ln log exp, pi, e. Example: x^2 - 4" },
-        "x_min": { "type": "number", "description": "Left edge of the grid (default -5)." },
-        "x_max": { "type": "number", "description": "Right edge (default 5)." },
-        "y_min": { "type": "number", "description": "Bottom edge (default -5)." },
-        "y_max": { "type": "number", "description": "Top edge (default 5). Choose a window that shows the curve's shape." }
+        "expression": {
+          "type": "string",
+          "required": true,
+          "description": "Function of x with + - * / ^, brackets, sin cos tan sqrt abs ln log exp, pi, e. Example: x^2 - 4"
+        },
+        "x_min": {
+          "type": "number",
+          "description": "Left edge of the grid (default -5)."
+        },
+        "x_max": {
+          "type": "number",
+          "description": "Right edge (default 5)."
+        },
+        "y_min": {
+          "type": "number",
+          "description": "Bottom edge (default -5)."
+        },
+        "y_max": {
+          "type": "number",
+          "description": "Top edge (default 5). Choose a window that shows the curve's shape."
+        }
       },
-      "example": { "prompt": "Sketch y = x squared minus 4.", "data": { "expression": "x^2 - 4", "x_min": -4, "x_max": 4, "y_min": -5, "y_max": 6 } }
+      "example": {
+        "prompt": "Sketch y = x squared minus 4.",
+        "data": {
+          "expression": "x^2 - 4",
+          "x_min": -4,
+          "x_max": 4,
+          "y_min": -5,
+          "y_max": 6
+        }
+      }
     },
     {
-      "name": "shift",
-      "label": "Shift supply or demand",
-      "description": "The person picks the curve that moves, its direction, and what happens to price and quantity.",
+      "name": "forces",
+      "label": "Force diagram",
+      "description": "The person draws an arrow for each force on an object.",
       "fields": {
-        "curve": { "type": "enum", "values": ["demand", "supply"], "required": true, "description": "Which curve the event moves." },
-        "direction": { "type": "enum", "values": ["left", "right"], "required": true, "description": "Right means more is demanded or supplied at each price." }
+        "forces": {
+          "type": "array",
+          "items": "string",
+          "required": true,
+          "description": "Each force as 'Name: direction size', direction being up, down, left, right or degrees (0 right, 90 up), size relative to the others. 1 to 6 forces."
+        },
+        "scene": {
+          "type": "enum",
+          "values": [
+            "block",
+            "ramp",
+            "hanging"
+          ],
+          "description": "Picture behind the arrows (default block). A ramp rises to the right."
+        },
+        "angle": {
+          "type": "number",
+          "description": "Ramp angle in degrees (default 30)."
+        },
+        "extra": {
+          "type": "array",
+          "items": "string",
+          "description": "Names offered that do not act."
+        }
       },
-      "example": { "prompt": "Frost destroys much of the coffee harvest. What happens in the coffee market?", "data": { "curve": "supply", "direction": "left" } }
+      "example": {
+        "prompt": "A block slides at steady speed to the right. Draw the forces on it.",
+        "data": {
+          "scene": "block",
+          "forces": [
+            "Weight: down 10",
+            "Normal: up 10",
+            "Push: right 4",
+            "Friction: left 4"
+          ],
+          "extra": [
+            "Tension"
+          ]
+        }
+      }
     }
   ]
 }

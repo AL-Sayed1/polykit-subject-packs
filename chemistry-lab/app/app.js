@@ -1,4 +1,4 @@
-// Chemistry Lab: two Study Hub question types, balancing equations and drawing molecules.
+// Chemistry Lab: two Study Hub question types, drawing molecules and electron dot structures.
 PolyKitAddons.register('chemistry-lab', async (api) => {
   'use strict';
   const Kit = window.ChemistryLabKit;
@@ -14,57 +14,32 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     }
   };
 
-  // ---------------------------------------------------------------- balance an equation
-  const written = (equation, numbers) => {
-    const { left, right } = Chem.parseEquation(equation);
-    const term = (f, i) => `${numbers[i] === 1 ? '' : numbers[i] ?? '?'}${f}`;
-    return `${left.map(term).join(' + ')} → ${right.map((f, i) => term(f, i + left.length)).join(' + ')}`;
-  };
-
-  api.study.registerQuestionType({ name: 'balance', label: 'Balance an equation', ...Kit.type({
-    name: 'balance',
-    label: 'Balance an equation',
-    problem: (data) => attempt(() => {
-      if (!Chem.solveBalance(data.equation)) throw new Error('The equation has no single balanced form.');
-    }),
-    draw(board, { data, answer, readOnly, onChange }) {
-      const { left, right } = Chem.parseEquation(data.equation);
-      const values = answer?.numbers || [];
-      const term = (f, i) => `<label class="chemistry-lab-term"><input class="input chemistry-lab-number" type="number" min="1" data-i="${i}" value="${esc(values[i] ?? '')}" ${readOnly ? 'disabled' : ''} aria-label="Number of ${esc(f)}" /><span>${subscript(f)}</span></label>`;
-      board.innerHTML = `<div class="chemistry-lab-equation">${left.map(term).join('<span>+</span>')}<span>→</span>${right.map((f, i) => term(f, i + left.length)).join('<span>+</span>')}</div>
-        <p class="chemistry-lab-hint">Type a number for every substance, including 1.</p>`;
-      const inputs = [...board.querySelectorAll('[data-i]')];
-      const read = () => onChange({ numbers: inputs.map((el) => (el.value === '' ? null : Number(el.value))) });
-      inputs.forEach((el) => el.addEventListener('input', read));
-    },
-    answered: (answer) => Array.isArray(answer.numbers) && answer.numbers.every((n) => Number.isFinite(n) && n !== null),
-    check(data, answer) {
-      const res = Chem.checkBalance(data.equation, answer.numbers);
-      return { ...res, userText: written(data.equation, answer.numbers), correctText: written(data.equation, Chem.solveBalance(data.equation)) };
-    },
-    solution: (data) => `<div>${subscript(written(data.equation, Chem.solveBalance(data.equation)))}</div>`,
-    editor: {
-      initial: () => ({ equation: '' }),
-      draw(host, draft) {
-        Kit.field(host, draft, 'equation', 'Equation (the numbers are worked out for you)', { placeholder: 'C3H8 + O2 -> CO2 + H2O' });
-      },
-      collect(draft) {
-        const equation = String(draft.equation || '').trim();
-        const error = attempt(() => {
-          if (!Chem.solveBalance(equation)) throw new Error('That equation has no single balanced form. Check the formulas.');
-        });
-        return error ? { error } : { data: { equation }, answerText: written(equation, Chem.solveBalance(equation)) };
-      },
-    },
-  }) });
-
   // ---------------------------------------------------------------- draw a molecule
   const ELEMENTS = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I'];
   const WIDTH = 640;
   const HEIGHT = 340;
   const copy = (mol) => ({ atoms: (mol?.atoms || []).map((a) => ({ ...a })), bonds: (mol?.bonds || []).map((b) => [...b]) });
 
-  function picture(mol, selected) {
+  /** Where an atom's lone pairs go: each in the widest gap left by its bonds and the pairs before it. */
+  function pairsAround(mol, i) {
+    const a = mol.atoms[i];
+    const taken = mol.bonds.filter((b) => b[0] === i || b[1] === i).map(([p, q]) => {
+      const other = mol.atoms[p === i ? q : p];
+      return (Math.atan2(other.y - a.y, other.x - a.x) * 180) / Math.PI;
+    });
+    const gap = (angle) => Math.min(360, ...taken.map((t) => Math.abs(((angle - t + 540) % 360) - 180)));
+    const dotsAt = [];
+    for (let k = 0; k < (a.pairs || 0); k += 1) {
+      const angle = [270, 90, 180, 0, 225, 315, 135, 45].reduce((best, c) => (gap(c) > gap(best) ? c : best));
+      taken.push(angle);
+      const rad = (angle * Math.PI) / 180;
+      for (const side of [-4, 4]) dotsAt.push([+(a.x + Math.cos(rad) * 25 - Math.sin(rad) * side).toFixed(1), +(a.y + Math.sin(rad) * 25 + Math.cos(rad) * side).toFixed(1)]);
+    }
+    return dotsAt;
+  }
+
+  /** dots: a Lewis structure, with hydrogens drawn as atoms and lone pairs as pairs of dots. */
+  function picture(mol, selected, dots) {
     const lines = mol.bonds.map(([a, b, order], k) => {
       const p = mol.atoms[a];
       const q = mol.atoms[b];
@@ -77,25 +52,27 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     }).join('');
     const counted = Chem.withHydrogens(mol);
     const circles = mol.atoms.map((a, i) => {
-      const h = counted?.atoms[i].h;
+      const h = dots ? 0 : counted?.atoms[i].h;
       const label = `${a.el}${h ? `H${h > 1 ? h : ''}` : ''}`;
-      return `<g data-atom="${i}"><circle cx="${a.x}" cy="${a.y}" r="17" class="chemistry-lab-atom${i === selected ? ' is-selected' : ''}" /><text x="${a.x}" y="${a.y + 5}" text-anchor="middle" font-size="13">${esc(label)}</text></g>`;
+      const pairs = dots ? pairsAround(mol, i).map(([px, py]) => `<circle cx="${px}" cy="${py}" r="2.6" class="chemistry-lab-dot" />`).join('') : '';
+      return `<g data-atom="${i}"><circle cx="${a.x}" cy="${a.y}" r="17" class="chemistry-lab-atom${i === selected ? ' is-selected' : ''}" /><text x="${a.x}" y="${a.y + 5}" text-anchor="middle" font-size="13">${esc(label)}</text>${pairs}</g>`;
     }).join('');
     return `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Molecule drawing">${lines}${circles}</svg>`;
   }
 
-  function drawMolecule(board, { answer, readOnly, onChange }) {
+  function drawMolecule(board, { answer, readOnly, onChange }, dots = false) {
+    const elements = dots ? ['H', ...ELEMENTS] : ELEMENTS;
     let mol = copy(answer);
     let element = 'C';
     let selected = -1;
     let note = '';
-    const tools = readOnly ? '' : `<div class="chemistry-lab-tools">${ELEMENTS.map((e) => `<button type="button" class="btn btn-sm" data-element="${e}">${e}</button>`).join('')}
-      <button type="button" class="btn btn-sm" data-element="erase">Erase</button><button type="button" class="btn btn-ghost btn-sm" data-clear>Clear</button></div>
-      <p class="chemistry-lab-hint">Click to place an atom. Click an atom to select it, then click an empty spot to grow from it. Click a second, unjoined atom to join them, or a bond to make it double or triple. Click the selected atom again to change its element. Hydrogens fill in by themselves.</p>`;
+    const tools = readOnly ? '' : `<div class="chemistry-lab-tools">${elements.map((e) => `<button type="button" class="btn btn-sm" data-element="${e}">${e}</button>`).join('')}
+      ${dots ? '<button type="button" class="btn btn-sm" data-element="pair">Lone pair</button>' : ''}<button type="button" class="btn btn-sm" data-element="erase">Erase</button><button type="button" class="btn btn-ghost btn-sm" data-clear>Clear</button></div>
+      <p class="chemistry-lab-hint">Click to place an atom. Click an atom to select it, then click an empty spot to grow from it. Click a second, unjoined atom to join them, or a bond to make it double or triple. Click the selected atom again to change its element. ${dots ? 'Draw every hydrogen. Pick Lone pair and click an atom to add pairs of dots.' : 'Hydrogens fill in by themselves.'}</p>`;
     board.innerHTML = `${tools}<div class="chemistry-lab-canvas"></div>`;
     const canvas = board.querySelector('.chemistry-lab-canvas');
     const redraw = () => {
-      canvas.innerHTML = picture(mol, selected) + (note ? `<p class="chemistry-lab-hint">${esc(note)}</p>` : '');
+      canvas.innerHTML = picture(mol, selected, dots) + (note ? `<p class="chemistry-lab-hint">${esc(note)}</p>` : '');
       board.querySelectorAll('[data-element]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.element === element)));
     };
     redraw();
@@ -133,7 +110,13 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
       const atom = e.target.closest('[data-atom]');
       const bond = e.target.closest('[data-bond]');
       const next = copy(mol);
-      if (element === 'erase') {
+      if (element === 'pair') {
+        if (atom) {
+          const i = Number(atom.dataset.atom);
+          next.atoms[i].pairs = ((next.atoms[i].pairs || 0) + 1) % 5;
+          change(next);
+        }
+      } else if (element === 'erase') {
         if (atom) {
           const i = Number(atom.dataset.atom);
           next.atoms.splice(i, 1);
@@ -210,58 +193,91 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     },
   }) });
 
-  api.help.addPages([{
-    "id": "chemistry-lab-help",
-    "title": "Chemistry Lab",
-    "summary": "Balance equations and draw molecules in the Study Hub.",
-    "icon": "flask",
-    "sections": [
-      {
-        "id": "balance",
-        "title": "Balancing equations",
-        "blocks": [
-          [
-            "p",
-            "Type a number in front of every substance, including 1, then press Check Answer."
-          ],
-          [
-            "p",
-            "Atoms are counted on both sides. The numbers must be the smallest whole numbers that work."
-          ]
-        ]
+  const dotText = (mol) => `${Chem.formulaOf(mol)} with ${mol.atoms.reduce((n, a) => n + (a.pairs || 0), 0)} lone pairs`;
+  /** The answer laid out roughly, for the reveal: the lone pairs each atom needs, listed in words. */
+  const dotAnswer = (smiles) => {
+    const mol = Chem.explicit(Chem.parseSmiles(smiles));
+    const used = (i) => mol.bonds.reduce((n, b) => n + (b[0] === i || b[1] === i ? Math.round(b[2]) : 0), 0);
+    const outer = { H: 1, B: 3, C: 4, N: 5, O: 6, F: 7, P: 5, S: 6, Cl: 7, Br: 7, I: 7 };
+    const needs = [...new Set(mol.atoms.map((a, i) => `${a.el}: ${Math.max(0, Math.floor((outer[a.el] - used(i)) / 2))}`))];
+    return `${Chem.formulaOf(mol)} (SMILES ${smiles}). Lone pairs on each atom: ${needs.join(', ')}`;
+  };
+
+  api.study.registerQuestionType({ name: 'dots', label: 'Electron dot structure', ...Kit.type({
+    name: 'dots',
+    label: 'Electron dot structure',
+    problem: (data) => attempt(() => Chem.parseSmiles(data.smiles)),
+    draw: (board, state) => drawMolecule(board, state, true),
+    answered: (answer) => Array.isArray(answer.atoms) && answer.atoms.length > 0,
+    check: (data, answer) => ({ ...Chem.gradeDots(data.smiles, answer), userText: dotText(answer), correctText: dotAnswer(data.smiles) }),
+    solution: (data) => `<div>${esc(dotAnswer(data.smiles))}</div>`,
+    editor: {
+      initial: () => ({ smiles: '' }),
+      draw(host, draft) {
+        Kit.field(host, draft, 'smiles', 'Molecule as SMILES (water is O, carbon dioxide is O=C=O)', { placeholder: 'O=C=O' });
       },
-      {
-        "id": "molecule",
-        "title": "Drawing molecules",
-        "blocks": [
-          [
-            "p",
-            "Pick an element and click to place an atom. Click an atom to select it, then click an empty spot to add a bonded atom. To close a ring, select one atom and click another. Click the selected atom again to change it to the picked element."
-          ],
-          [
-            "p",
-            "Click a bond to make it double or triple. Hydrogens are filled in for you, so only draw the other atoms."
-          ],
-          [
-            "p",
-            "Where you put atoms does not matter, only how they are joined. For a ring of alternating bonds, either drawing is accepted."
-          ]
-        ]
+      collect(draft) {
+        const smiles = String(draft.smiles || '').trim();
+        const error = attempt(() => Chem.parseSmiles(smiles));
+        return error ? { error } : { data: { smiles }, answerText: dotAnswer(smiles) };
       },
-      {
-        "id": "cards",
-        "title": "Making cards",
-        "blocks": [
-          [
-            "p",
-            "In a Study Hub deck, add a card and choose one of the Chemistry Lab types. Write an equation such as C3H8 + O2 -> CO2 + H2O, or a molecule as SMILES. The numbers and the formula are worked out for you."
-          ],
-          [
-            "p",
-            "You can also ask an AI assistant connected to PolyKit to write these cards for you."
+    },
+  }) });
+
+  api.help.addPages([
+    {
+      "id": "chemistry-lab-help",
+      "title": "Chemistry Lab",
+      "summary": "Draw molecules and electron dot structures in the Study Hub.",
+      "icon": "flask",
+      "sections": [
+        {
+          "id": "molecule",
+          "title": "Drawing molecules",
+          "blocks": [
+            [
+              "p",
+              "Pick an element and click to place an atom. Click an atom to select it, then click an empty spot to add a bonded atom. To close a ring, select one atom and click another. Click the selected atom again to change it to the picked element."
+            ],
+            [
+              "p",
+              "Click a bond to make it double or triple. Hydrogens are filled in for you, so only draw the other atoms."
+            ],
+            [
+              "p",
+              "Where you put atoms does not matter, only how they are joined. For a ring of alternating bonds, either drawing is accepted."
+            ]
           ]
-        ]
-      }
-    ]
-  }]);
+        },
+        {
+          "id": "dots",
+          "title": "Electron dot structures",
+          "blocks": [
+            [
+              "p",
+              "Draw the atoms and bonds as for a molecule, but include every hydrogen. Then pick Lone pair and click an atom to add pairs of dots; a fifth click clears them."
+            ],
+            [
+              "p",
+              "It is right when the atoms are joined correctly and every atom has the right number of lone pairs."
+            ]
+          ]
+        },
+        {
+          "id": "cards",
+          "title": "Making cards",
+          "blocks": [
+            [
+              "p",
+              "In a Study Hub deck, add a card and choose one of the Chemistry Lab types. Write the molecule as SMILES, for example CC(=O)O. The formula and lone pairs are worked out for you."
+            ],
+            [
+              "p",
+              "You can also ask an AI assistant connected to PolyKit to write these cards for you."
+            ]
+          ]
+        }
+      ]
+    }
+  ]);
 });

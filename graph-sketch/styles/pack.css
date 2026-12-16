@@ -2,7 +2,9 @@
 .graph-sketch-axis { stroke: var(--text-secondary); stroke-width: 1.5; }
 .graph-sketch-line, .graph-sketch-truth { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .graph-sketch-truth { stroke: var(--green); }
-.graph-sketch-demand { stroke: var(--accent); stroke-width: 3; }
-.graph-sketch-supply { stroke: var(--green); stroke-width: 3; }
-.graph-sketch-moved { stroke-dasharray: 8 6; }
 .graph-sketch-canvas { cursor: crosshair; }
+.graph-sketch-body { fill: var(--bg-input); stroke: var(--text-primary); stroke-width: 2; }
+.graph-sketch-ground { stroke: var(--text-secondary); stroke-width: 3; }
+.graph-sketch-line-head { fill: var(--accent); }
+.graph-sketch-truth-head { fill: var(--green); }
+.graph-sketch-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }

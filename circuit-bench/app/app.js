@@ -1,4 +1,4 @@
-// Circuit Bench: a Study Hub question type where the person wires logic gates to match a truth table.
+// Circuit Bench: two Study Hub question types, wiring logic gates (below) and building state machines (machine.js).
 PolyKitAddons.register('circuit-bench', async (api) => {
   'use strict';
   const Kit = window.CircuitBenchKit;
@@ -188,44 +188,62 @@ PolyKitAddons.register('circuit-bench', async (api) => {
     },
   }) });
 
-  api.help.addPages([{
-    "id": "circuit-bench-help",
-    "title": "Circuit Bench",
-    "summary": "Build logic circuits in the Study Hub.",
-    "icon": "cpu",
-    "sections": [
-      {
-        "id": "build",
-        "title": "Building a circuit",
-        "blocks": [
-          [
-            "p",
-            "Add gates and drag them where you like. Click the dot on the right of an input or gate, then the dot it should feed."
-          ],
-          [
-            "p",
-            "Click a wire to remove it. Turn on Erase and click a gate to remove the gate."
-          ],
-          [
-            "p",
-            "Your circuit is tried on every row of the truth table, so any circuit that behaves correctly passes."
+  window.CircuitBenchMachine(api);
+
+  api.help.addPages([
+    {
+      "id": "circuit-bench-help",
+      "title": "Circuit Bench",
+      "summary": "Build logic circuits and state machines in the Study Hub.",
+      "icon": "cpu",
+      "sections": [
+        {
+          "id": "build",
+          "title": "Building a circuit",
+          "blocks": [
+            [
+              "p",
+              "Add gates and drag them where you like. Click the dot on the right of an input or gate, then the dot it should feed."
+            ],
+            [
+              "p",
+              "Click a wire to remove it. Turn on Erase and click a gate to remove the gate."
+            ],
+            [
+              "p",
+              "Your circuit is tried on every row of the truth table, so any circuit that behaves correctly passes."
+            ]
           ]
-        ]
-      },
-      {
-        "id": "cards",
-        "title": "Making cards",
-        "blocks": [
-          [
-            "p",
-            "In a Study Hub deck, add a card and choose one of the Circuit Bench types. List the inputs, then each output as an expression, for example Sum = A XOR B; Carry = A AND B. You can limit the gates."
-          ],
-          [
-            "p",
-            "You can also ask an AI assistant connected to PolyKit to write these cards for you."
+        },
+        {
+          "id": "machine",
+          "title": "State machines",
+          "blocks": [
+            [
+              "p",
+              "Add states; the first is the start. Pick a symbol, click the state the arrow leaves, then the one it goes to. Use Accepting to mark the states that accept."
+            ],
+            [
+              "p",
+              "Your machine is tried on every string up to 8 symbols long, so any machine that behaves correctly passes. A missing arrow rejects."
+            ]
           ]
-        ]
-      }
-    ]
-  }]);
+        },
+        {
+          "id": "cards",
+          "title": "Making cards",
+          "blocks": [
+            [
+              "p",
+              "In a Study Hub deck, add a card and choose one of the Circuit Bench types. List the inputs, then each output as an expression, for example Sum = A XOR B; Carry = A AND B. You can limit the gates."
+            ],
+            [
+              "p",
+              "You can also ask an AI assistant connected to PolyKit to write these cards for you."
+            ]
+          ]
+        }
+      ]
+    }
+  ]);
 });
