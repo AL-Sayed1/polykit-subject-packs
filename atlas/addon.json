@@ -1,14 +1,22 @@
 {
   "id": "atlas",
   "name": "Atlas",
-  "version": "1.0.0",
-  "description": "Study Hub questions for geography and history: pin a place, find a country, date an event.",
+  "version": "1.0.1",
+  "description": "Study Hub map questions: pin a place or find a country.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
   "polykit": ">=3.0.3",
   "renderer": {
-    "scripts": ["app/kit.js", "app/map.js", "app/logic.js", "app/app.js"],
-    "styles": ["styles/kit.css", "styles/pack.css"]
+    "scripts": [
+      "app/kit.js",
+      "app/map.js",
+      "app/logic.js",
+      "app/app.js"
+    ],
+    "styles": [
+      "styles/kit.css",
+      "styles/pack.css"
+    ]
   },
   "questionTypes": [
     {
@@ -16,35 +24,80 @@
       "label": "Pin a place",
       "description": "The person clicks a world map. Right when the pin is within tolerance_km of the place.",
       "fields": {
-        "name": { "type": "string", "description": "Name of the place, shown with the answer." },
-        "lat": { "type": "number", "required": true, "description": "Latitude, south negative." },
-        "lon": { "type": "number", "required": true, "description": "Longitude, west negative." },
-        "region": { "type": "enum", "values": ["world", "europe", "africa", "asia", "north-america", "south-america", "oceania"], "description": "Part of the map to show first." },
-        "tolerance_km": { "type": "number", "description": "How close counts (default 250)." }
+        "name": {
+          "type": "string",
+          "description": "Name of the place, shown with the answer."
+        },
+        "lat": {
+          "type": "number",
+          "required": true,
+          "description": "Latitude, south negative."
+        },
+        "lon": {
+          "type": "number",
+          "required": true,
+          "description": "Longitude, west negative."
+        },
+        "region": {
+          "type": "enum",
+          "values": [
+            "world",
+            "europe",
+            "africa",
+            "asia",
+            "north-america",
+            "south-america",
+            "oceania"
+          ],
+          "description": "Part of the map to show first."
+        },
+        "tolerance_km": {
+          "type": "number",
+          "description": "How close counts (default 250)."
+        }
       },
-      "example": { "prompt": "Pin the city of Kyoto.", "data": { "name": "Kyoto", "lat": 35.01, "lon": 135.77, "region": "asia", "tolerance_km": 200 } }
+      "example": {
+        "prompt": "Pin the city of Kyoto.",
+        "data": {
+          "name": "Kyoto",
+          "lat": 35.01,
+          "lon": 135.77,
+          "region": "asia",
+          "tolerance_km": 200
+        }
+      }
     },
     {
       "name": "country",
       "label": "Find the country",
       "description": "The person clicks a country on the map.",
       "fields": {
-        "country": { "type": "string", "required": true, "description": "English country name, for example Peru, Kenya, United States of America." },
-        "region": { "type": "enum", "values": ["world", "europe", "africa", "asia", "north-america", "south-america", "oceania"], "description": "Part of the map to show first." }
+        "country": {
+          "type": "string",
+          "required": true,
+          "description": "English country name, for example Peru, Kenya, United States of America."
+        },
+        "region": {
+          "type": "enum",
+          "values": [
+            "world",
+            "europe",
+            "africa",
+            "asia",
+            "north-america",
+            "south-america",
+            "oceania"
+          ],
+          "description": "Part of the map to show first."
+        }
       },
-      "example": { "prompt": "Which country is Peru? Click it.", "data": { "country": "Peru", "region": "south-america" } }
-    },
-    {
-      "name": "timeline",
-      "label": "Place on a timeline",
-      "description": "The person picks the year of an event on a slider.",
-      "fields": {
-        "year": { "type": "number", "required": true, "description": "Whole year of the event, negative for BC." },
-        "from": { "type": "number", "description": "Left end of the timeline (default year - 100)." },
-        "to": { "type": "number", "description": "Right end (default year + 100). Do not centre the answer." },
-        "tolerance_years": { "type": "number", "description": "Years off that still count." }
-      },
-      "example": { "prompt": "When did the Berlin Wall fall?", "data": { "year": 1989, "from": 1945, "to": 2000, "tolerance_years": 1 } }
+      "example": {
+        "prompt": "Which country is Peru? Click it.",
+        "data": {
+          "country": "Peru",
+          "region": "south-america"
+        }
+      }
     }
   ]
 }

@@ -18,28 +18,12 @@ test('capital cities fall inside their countries', () => {
   assert.equal(Atlas.findCountry(MAP, 'Atlantis'), null);
 });
 
-test('places are graded by distance and events by years', () => {
+test('places are graded by distance', () => {
   const london = { lat: 51.5, lon: -0.13 };
   const paris = { lat: 48.86, lon: 2.35 };
   assert.ok(Math.abs(Atlas.distanceKm(london, paris) - 343) < 10);
   assert.equal(Atlas.gradePlace({ ...london, tolerance_km: 100 }, paris).right, false);
   assert.equal(Atlas.gradePlace({ ...london, tolerance_km: 400 }, paris).right, true);
-  assert.equal(Atlas.gradeYear({ year: 1989, tolerance_years: 1 }, { year: 1990 }).right, true);
-  assert.equal(Atlas.gradeYear({ year: 1989, tolerance_years: 1 }, { year: 1991 }).right, false);
-  assert.equal(Atlas.yearLabel(-44), '44 BC');
-});
-
-test('Study Hub: date an event in Exam Mode', async () => {
-  const h = await loadAddon(DIR, { quiet: true });
-  try {
-    const q = h.app.question('timeline', { mode: 'exam', card: { prompt: 'Wall', data: { year: 1989, from: 1945, to: 2000, tolerance_years: 0 } } });
-    h.app.type(q.stage.querySelector('input'), '1988');
-    assert.equal(q.grade().kind, 'wrong');
-    q.stage.querySelector('[data-step="1"]').click();
-    assert.equal(q.grade().kind, 'correct');
-  } finally {
-    await h.close();
-  }
 });
 
 test('Study Hub: clicking the map answers both map questions', async () => {

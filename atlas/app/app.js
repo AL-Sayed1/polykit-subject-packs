@@ -1,4 +1,4 @@
-// Atlas: three Study Hub question types, pinning a place, picking a country and dating an event.
+// Atlas: two Study Hub question types, pinning a place and picking a country.
 PolyKitAddons.register('atlas', async (api) => {
   'use strict';
   const Kit = window.AtlasKit;
@@ -185,55 +185,10 @@ PolyKitAddons.register('atlas', async (api) => {
     },
   }) });
 
-  // ---------------------------------------------------------------- date an event
-  api.study.registerQuestionType({ name: 'timeline', label: 'Place on a timeline', ...Kit.type({
-    name: 'timeline',
-    label: 'Place on a timeline',
-    problem(data) {
-      const { from, to } = Atlas.span(data);
-      return Number.isInteger(data.year) && from < to && data.year >= from && data.year <= to ? '' : 'It needs a year between the two ends of the timeline.';
-    },
-    draw(board, { data, answer, readOnly, onChange }) {
-      const { from, to } = Atlas.span(data);
-      const start = answer?.year ?? Math.round((from + to) / 2);
-      board.innerHTML = `<div class="atlas-timeline"><output class="atlas-year">${answer ? esc(Atlas.yearLabel(start)) : 'Pick a year'}</output>
-        <input type="range" class="atlas-range" min="${from}" max="${to}" step="1" value="${start}" ${readOnly ? 'disabled' : ''} aria-label="Year" />
-        <div class="atlas-ends"><span>${esc(Atlas.yearLabel(from))}</span><span>${esc(Atlas.yearLabel(to))}</span></div>
-        <div class="atlas-tools"><button type="button" class="btn btn-sm" data-step="-1" ${readOnly ? 'disabled' : ''}>Earlier</button><button type="button" class="btn btn-sm" data-step="1" ${readOnly ? 'disabled' : ''}>Later</button></div></div>`;
-      const range = board.querySelector('input');
-      const set = (year) => {
-        const y = Math.min(to, Math.max(from, year));
-        range.value = String(y);
-        board.querySelector('output').textContent = Atlas.yearLabel(y);
-        onChange({ year: y });
-      };
-      range.addEventListener('input', () => set(Number(range.value)));
-      board.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => set(Number(range.value) + Number(b.dataset.step))));
-    },
-    answered: (a) => Number.isFinite(a.year),
-    check: (data, answer) => ({ ...Atlas.gradeYear(data, answer), userText: Atlas.yearLabel(answer.year), correctText: Atlas.yearLabel(data.year) }),
-    solution: (data) => `<div>${esc(Atlas.yearLabel(data.year))}</div>`,
-    editor: {
-      initial: () => ({ year: 1900, from: 1800, to: 2000 }),
-      draw(host, draft) {
-        Kit.field(host, draft, 'year', 'Year of the event (negative for BC)', { type: 'number' });
-        Kit.field(host, draft, 'from', 'Timeline starts', { type: 'number' });
-        Kit.field(host, draft, 'to', 'Timeline ends', { type: 'number' });
-        Kit.field(host, draft, 'tolerance_years', 'Years off that still count (optional)', { type: 'number' });
-      },
-      collect(draft) {
-        const data = { year: Number(draft.year), from: Number(draft.from), to: Number(draft.to) };
-        if (Number.isFinite(draft.tolerance_years)) data.tolerance_years = draft.tolerance_years;
-        if (!Number.isInteger(data.year) || !(data.from < data.to) || data.year < data.from || data.year > data.to) return { error: 'The year must be between the two ends of the timeline.' };
-        return { data, answerText: Atlas.yearLabel(data.year) };
-      },
-    },
-  }) });
-
   api.help.addPages([{
     "id": "atlas-help",
     "title": "Atlas",
-    "summary": "Geography and history questions in the Study Hub.",
+    "summary": "Map questions in the Study Hub.",
     "icon": "map",
     "sections": [
       {
@@ -255,22 +210,12 @@ PolyKitAddons.register('atlas', async (api) => {
         ]
       },
       {
-        "id": "timeline",
-        "title": "Timelines",
-        "blocks": [
-          [
-            "p",
-            "Slide to a year, or step with Earlier and Later."
-          ]
-        ]
-      },
-      {
         "id": "cards",
         "title": "Making cards",
         "blocks": [
           [
             "p",
-            "In a Study Hub deck, add a card and choose one of the Atlas types. Pin the place on the map, pick the country from the list, or type the year. Cards work with no internet."
+            "In a Study Hub deck, add a card and choose one of the Atlas types. Pin the place on the map, or pick the country from the list. Cards work with no internet."
           ],
           [
             "p",

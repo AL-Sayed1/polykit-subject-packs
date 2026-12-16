@@ -1,4 +1,4 @@
-// Atlas rules, with no page code: distances, which country a point is in, and timeline checks.
+// Atlas rules, with no page code: distances and which country a point is in.
 (function attachAtlas(root) {
   'use strict';
 
@@ -46,22 +46,6 @@
     return { right, note: right ? `${Math.round(km)} km away` : `${Math.round(km)} km away; you need to be within ${Math.round(toleranceKm(data))} km` };
   }
 
-  const yearLabel = (y) => (y < 0 ? `${-y} BC` : String(y));
-
-  /** The ends of a card's timeline and how far off still counts. */
-  function span(data) {
-    const from = Number.isFinite(data.from) ? data.from : data.year - 100;
-    const to = Number.isFinite(data.to) ? data.to : data.year + 100;
-    const tolerance = Number.isFinite(data.tolerance_years) ? Math.max(0, data.tolerance_years) : Math.max(1, Math.round((to - from) * 0.02));
-    return { from, to, tolerance };
-  }
-
-  function gradeYear(data, answer) {
-    const off = Math.abs(answer.year - data.year);
-    const right = off <= span(data).tolerance;
-    return { right, note: off === 0 ? 'exactly right' : `${off} ${off === 1 ? 'year' : 'years'} off` };
-  }
-
-  root.AtlasLogic = { findCountry, contains, countryAt, distanceKm, toleranceKm, gradePlace, gradeYear, span, yearLabel };
+  root.AtlasLogic = { findCountry, contains, countryAt, distanceKm, toleranceKm, gradePlace };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.AtlasLogic;
 })(typeof window !== 'undefined' ? window : globalThis);
