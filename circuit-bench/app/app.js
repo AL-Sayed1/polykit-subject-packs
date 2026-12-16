@@ -164,23 +164,43 @@ PolyKitAddons.register('circuit-bench', async (api) => {
     },
     solution: (data) => `<div>${esc(describe(data))}</div>`,
     editor: {
-      initial: () => ({ inputs: ['A', 'B'], outputs: { Q: '' } }),
+      initial: () => ({ inputs: ['A', 'B'], outputs: {} }),
+      preview: (data) => truthTable(data),
       draw(host, draft) {
-        draft.inputsText ??= (draft.inputs || []).join(', ');
-        draft.outputsText ??= Object.entries(draft.outputs || {}).map(([n, e]) => (e ? `${n} = ${e}` : '')).filter(Boolean).join('; ');
-        draft.allowedText ??= (draft.allowed || []).join(', ');
-        Kit.field(host, draft, 'inputsText', 'Inputs', { placeholder: 'A, B' });
-        Kit.field(host, draft, 'outputsText', 'Outputs, separated by ;', { placeholder: 'Sum = A XOR B; Carry = A AND B' });
-        Kit.field(host, draft, 'allowedText', 'Allowed gates (empty for all)', { placeholder: 'NAND' });
+        if (!draft.rows) {
+          draft.inputsText = (draft.inputs || []).join(', ');
+          draft.rows = Object.entries(draft.outputs || {}).map(([name, expression]) => ({ name, expression }));
+          if (!draft.rows.length) draft.rows.push({ name: 'Q', expression: '' });
+          draft.gates = draft.allowed?.length ? [...draft.allowed] : Object.keys(Circuit.GATES);
+        }
+        Kit.field(host, draft, 'inputsText', 'Inputs', { placeholder: 'A, B', hint: 'Up to 4 short names, separated by commas.' });
+        Kit.rows(host, draft.rows, {
+          label: 'Outputs',
+          hint: 'What each output should be, using AND, OR, NOT, XOR, NAND, NOR, XNOR and brackets.',
+          add: 'Add output',
+          blank: () => ({ name: '', expression: '' }),
+          columns: [{ key: 'name', label: 'Output name', placeholder: 'Sum' }, { key: 'expression', label: 'Expression', placeholder: 'A XOR B' }],
+        });
+        const gates = host.ownerDocument.createElement('div');
+        gates.className = 'circuit-bench-field';
+        gates.innerHTML = `<span class="field-label">Gates the student may use</span><div class="circuit-bench-tools">${Object.keys(Circuit.GATES).map((g) => `<button type="button" class="btn btn-sm" data-gate-choice="${g}" aria-pressed="${draft.gates.includes(g)}">${g}</button>`).join('')}</div>`;
+        gates.addEventListener('click', (e) => {
+          const button = e.target.closest('[data-gate-choice]');
+          if (!button) return;
+          const gate = button.dataset.gateChoice;
+          draft.gates = draft.gates.includes(gate) ? draft.gates.filter((g) => g !== gate) : [...draft.gates, gate];
+          button.setAttribute('aria-pressed', String(draft.gates.includes(gate)));
+        });
+        host.appendChild(gates);
         Kit.field(host, draft, 'max_gates', 'Most gates allowed (optional)', { type: 'number' });
       },
       collect(draft) {
-        const words = (s) => String(s || '').split(/[\s,]+/).filter(Boolean);
         const data = {
-          inputs: words(draft.inputsText),
-          outputs: Object.fromEntries(String(draft.outputsText || '').split(';').map((part) => part.split('=').map((s) => s.trim())).filter((p) => p.length === 2 && p[0])),
+          inputs: String(draft.inputsText || '').split(/[\s,]+/).filter(Boolean),
+          outputs: Object.fromEntries((draft.rows || []).filter((r) => String(r.name || '').trim()).map((r) => [r.name.trim(), String(r.expression || '').trim()])),
         };
-        if (words(draft.allowedText).length) data.allowed = words(draft.allowedText).map((g) => g.toUpperCase());
+        if (!draft.gates?.length) return { error: 'Allow at least one gate.' };
+        if (draft.gates.length < Object.keys(Circuit.GATES).length) data.allowed = draft.gates;
         if (draft.max_gates > 0) data.max_gates = draft.max_gates;
         const error = attempt(() => Circuit.read(data));
         return error ? { error } : { data, answerText: describe(data) };

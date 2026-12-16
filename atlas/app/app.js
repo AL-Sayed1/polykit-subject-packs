@@ -111,10 +111,12 @@ PolyKitAddons.register('atlas', async (api) => {
     solution: (data) => `<div>${esc(data.name || 'The place')}, ${esc(coords(data))}</div>`,
     editor: {
       initial: () => ({ name: '', region: 'world', tolerance_km: 250 }),
+      ownPreview: true,
       draw(host, draft) {
         Kit.field(host, draft, 'name', 'Name of the place', { placeholder: 'Kyoto' });
-        const region = regionField(host, draft);
-        Kit.field(host, draft, 'tolerance_km', 'How close counts, in km', { type: 'number' });
+        const row = Kit.grid(host);
+        const region = regionField(row, draft);
+        Kit.field(row, draft, 'tolerance_km', 'How close counts, in km', { type: 'number' });
         const label = host.ownerDocument.createElement('p');
         label.className = 'atlas-hint';
         const holder = host.ownerDocument.createElement('div');
@@ -122,7 +124,7 @@ PolyKitAddons.register('atlas', async (api) => {
         host.append(label, holder);
         const show = () => {
           const set = Number.isFinite(draft.lat);
-          label.textContent = set ? `Pinned at ${coords(draft)}` : 'Click the map to pin the place.';
+          label.textContent = set ? `Pinned at ${coords(draft)}. Click again to move it.` : 'Click the map to pin the place. Zoom in with + for a precise pin.';
           const marks = set ? [{ lat: draft.lat, lon: draft.lon, kind: 'right' }] : [];
           drawMap(holder, {
             region: regionOf(draft),
@@ -131,7 +133,7 @@ PolyKitAddons.register('atlas', async (api) => {
               draft.lat = p.lat;
               draft.lon = p.lon;
               marks[0] = { lat: p.lat, lon: p.lon, kind: 'right' };
-              label.textContent = `Pinned at ${coords(draft)}`;
+              label.textContent = `Pinned at ${coords(draft)}. Click again to move it.`;
             },
           });
         };
@@ -175,13 +177,34 @@ PolyKitAddons.register('atlas', async (api) => {
       return `<div>${esc(Atlas.findCountry(MAP, data.country).name)}</div>`;
     },
     editor: {
-      initial: () => ({ country: MAP[0].name, region: 'world' }),
+      initial: () => ({ country: '', region: 'world' }),
+      ownPreview: true,
       draw(host, draft) {
-        draft.country = Atlas.findCountry(MAP, draft.country)?.name || MAP[0].name;
-        Kit.field(host, draft, 'country', 'Country', { options: MAP.map((c) => [c.name, c.name]) });
-        regionField(host, draft);
+        const row = Kit.grid(host);
+        const list = Kit.field(row, draft, 'country', 'Country', { options: [['', 'Choose, or click the map'], ...MAP.map((c) => [c.name, c.name])] });
+        const region = regionField(row, draft);
+        const holder = host.ownerDocument.createElement('div');
+        holder.className = 'atlas-board';
+        host.appendChild(holder);
+        const show = () => drawMap(holder, {
+          region: regionOf(draft),
+          lit: draft.country ? [{ name: draft.country, kind: 'mine' }] : [],
+          onPick: (p) => {
+            const name = p.country || Atlas.countryAt(MAP, p.lon, p.lat)?.name;
+            if (!name) return;
+            draft.country = name;
+            list.value = name;
+            show();
+          },
+        });
+        region.addEventListener('change', show);
+        list.addEventListener('change', show);
+        show();
       },
-      collect: (draft) => ({ data: { country: draft.country, region: draft.region }, answerText: draft.country }),
+      collect(draft) {
+        const found = Atlas.findCountry(MAP, draft.country);
+        return found ? { data: { country: found.name, region: draft.region }, answerText: found.name } : { error: 'Choose the country.' };
+      },
     },
   }) });
 

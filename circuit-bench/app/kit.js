@@ -9,7 +9,10 @@
 //   answered(answer, data) -> boolean,
 //   check(data, answer) -> { right, userText, correctText, note? },
 //   solution(data) -> HTML of the right answer (already escaped),
-//   editor: { initial() -> draft, draw(host, draft), collect(draft) -> { data, answerText } | { error } },
+//   editor: {
+//     initial() -> draft, draw(host, draft), collect(draft) -> { data, answerText } | { error },
+//     preview?(data) -> HTML (default: solution), ownPreview?: true when draw() already shows the result,
+//   },
 // }
 (function attachKit(root) {
   'use strict';
@@ -134,8 +137,25 @@
         },
         render(host) {
           editorHost = host;
-          host.innerHTML = '<div class="circuit-bench-editor"></div>';
-          spec.editor.draw(host.querySelector('.circuit-bench-editor'), draft);
+          host.innerHTML = '<div class="circuit-bench-editor"><div class="circuit-bench-fields"></div><div class="circuit-bench-preview" aria-live="polite"></div></div>';
+          const root_ = host.querySelector('.circuit-bench-editor');
+          const preview = host.querySelector('.circuit-bench-preview');
+          spec.editor.draw(host.querySelector('.circuit-bench-fields'), draft);
+          let shown = '';
+          // Says what is still missing, or shows the card's answer, as the person types.
+          const update = () => {
+            const out = spec.editor.collect(draft);
+            let html;
+            if (out.error) html = `<p class="circuit-bench-hint">Still needed: ${esc(out.error)}</p>`;
+            else if (spec.editor.ownPreview) html = '<p class="circuit-bench-good">Ready to save.</p>';
+            else html = `<span class="field-label">Preview of the answer</span><div class="circuit-bench-solution">${(spec.editor.preview || spec.solution)(out.data)}</div>`;
+            if (html !== shown) {
+              preview.innerHTML = html;
+              shown = html;
+            }
+          };
+          for (const type of ['input', 'change', 'click', 'pointerup']) root_.addEventListener(type, () => setTimeout(update, 0));
+          update();
         },
         collect(card) {
           if (!editorHost) return { error: 'Open the card fields first.' };
@@ -147,21 +167,61 @@
     };
   }
 
-  /** A labelled input bound to draft[key]. */
-  function field(host, draft, key, label, { placeholder = '', type = 'text', options = null } = {}) {
-    const wrap = host.ownerDocument.createElement('label');
-    wrap.className = 'circuit-bench-field';
-    wrap.innerHTML = options
-      ? `<span>${esc(label)}</span><select class="select">${options.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`
-      : `<span>${esc(label)}</span><input class="input" type="${esc(type)}" placeholder="${esc(placeholder)}" />`;
-    const input = wrap.querySelector(options ? 'select' : 'input');
-    input.value = draft[key] ?? (options ? options[0][0] : '');
-    const save = () => { draft[key] = type === 'number' && input.value !== '' ? Number(input.value) : input.value; };
-    if (options) save();
+  const element = (host, tag, className, html = '') => {
+    const el = host.ownerDocument.createElement(tag);
+    el.className = className;
+    el.innerHTML = html;
+    host.appendChild(el);
+    return el;
+  };
+  const control = ({ type = 'text', placeholder = '', options = null }) => (options
+    ? `<select class="select">${options.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`
+    : type === 'area'
+      ? `<textarea class="textarea" rows="5" placeholder="${esc(placeholder)}"></textarea>`
+      : `<input class="input" type="${esc(type)}" ${type === 'number' ? 'step="any"' : ''} placeholder="${esc(placeholder)}" />`);
+  const bind = (input, target, key, type) => {
+    input.value = target[key] ?? (input.tagName === 'SELECT' ? input.options[0].value : '');
+    const save = () => { target[key] = type === 'number' && input.value !== '' ? Number(input.value) : input.value; };
+    if (input.tagName === 'SELECT') save();
     input.addEventListener('input', save);
     input.addEventListener('change', save);
-    host.appendChild(wrap);
+  };
+
+  /** A captioned input, select or textarea (type 'area') bound to draft[key], with an optional line of help. */
+  function field(host, draft, key, label, options = {}) {
+    const wrap = element(host, 'label', 'circuit-bench-field', `<span class="field-label">${esc(label)}</span>${control(options)}${options.hint ? `<span class="circuit-bench-hint">${esc(options.hint)}</span>` : ''}`);
+    const input = wrap.querySelector('input, select, textarea');
+    bind(input, draft, key, options.type);
     return input;
+  }
+
+  /** A row of related fields, side by side. */
+  const grid = (host) => element(host, 'div', 'study-builder-grid');
+
+  /** An editable list of objects: one line per item, with a button to add and to remove. Changes `list` in place. */
+  function rows(host, list, { label, columns, add, hint = '', blank = () => ({}) }) {
+    const wrap = element(host, 'div', 'circuit-bench-rows', `<span class="field-label">${esc(label)}</span>${hint ? `<span class="circuit-bench-hint">${esc(hint)}</span>` : ''}<div class="circuit-bench-lines"></div><button type="button" class="btn btn-sm circuit-bench-add">+ ${esc(add)}</button>`);
+    const lines = wrap.querySelector('.circuit-bench-lines');
+    const draw = () => {
+      lines.innerHTML = '';
+      list.forEach((item, i) => {
+        const line = element(lines, 'div', 'circuit-bench-line', `${columns.map((c) => control(c)).join('')}<button type="button" class="btn btn-ghost btn-sm" aria-label="Remove line ${i + 1}">✕</button>`);
+        line.querySelectorAll('input, select').forEach((input, k) => {
+          input.setAttribute('aria-label', `${columns[k].label} ${i + 1}`);
+          bind(input, item, columns[k].key, columns[k].type);
+        });
+        line.querySelector('button').addEventListener('click', () => {
+          list.splice(i, 1);
+          draw();
+        });
+      });
+    };
+    wrap.querySelector('.circuit-bench-add').addEventListener('click', () => {
+      list.push(blank());
+      draw();
+      lines.lastElementChild.querySelector('input, select').focus();
+    });
+    draw();
   }
 
   /** Where a pointer is, in an SVG's own viewBox units. */
@@ -181,6 +241,8 @@
   root.CircuitBenchKit = {
     esc,
     field,
+    grid,
+    rows,
     svgPoint,
     type: definition,
   };

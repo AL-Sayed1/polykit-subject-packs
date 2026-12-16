@@ -138,13 +138,19 @@ window.CircuitBenchMachine = function registerMachine(api) {
     solution: (data) => `<div>Any ${esc(describe(data))}. It accepts ${esc(Logic.examples(data).yes.join(', '))} and so on.</div>`,
     editor: {
       initial: () => ({ alphabet: '01', pattern: '' }),
+      preview(data) {
+        const { yes, no } = Logic.examples(data);
+        return `<div>Accepts: ${esc(yes.join(', ') || 'nothing')}</div><div>Rejects: ${esc(no.join(', ') || 'nothing')}</div>`;
+      },
       draw(host, draft) {
-        Kit.field(host, draft, 'alphabet', 'Symbols', { placeholder: '01' });
-        Kit.field(host, draft, 'pattern', 'Strings to accept, as a pattern: ( ) | * + ?', { placeholder: '(0|1)*01' });
-        Kit.field(host, draft, 'max_states', 'Most states allowed (optional)', { type: 'number' });
+        Kit.field(host, draft, 'pattern', 'Strings the machine should accept', { placeholder: '(0|1)*01', hint: 'A pattern: | means or, ( ) groups, * any number of times, + at least once, ? optional. "(0|1)*01" is every string ending in 01. Check the examples below.' });
+        const row = Kit.grid(host);
+        Kit.field(row, draft, 'alphabet', 'Symbols', { placeholder: '01' });
+        Kit.field(row, draft, 'max_states', 'Most states (optional)', { type: 'number' });
       },
       collect(draft) {
         const data = { alphabet: String(draft.alphabet || '01').trim(), pattern: String(draft.pattern || '').trim() };
+        if (!data.pattern) return { error: 'Type the pattern.' };
         if (draft.max_states > 0) data.max_states = draft.max_states;
         const error = attempt(() => Logic.read(data));
         return error ? { error } : { data, answerText: describe(data) };

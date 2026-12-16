@@ -18,10 +18,28 @@ const ringOf = (indexes) => indexes.flatMap((i, k) => {
   const points = i < 0 ? [...arcs[~i]].reverse() : arcs[i];
   return k ? points.slice(1) : points;
 });
+/**
+ * A ring that crosses the date line would be drawn as a line right across the map. Keep its longitudes continuous
+ * instead, and add a copy a whole turn away for the part that then falls off the edge.
+ */
+function unwrapped(ring) {
+  let turn = 0;
+  const points = ring.map(([lon, lat], i) => {
+    if (i && lon - ring[i - 1][0] > 180) turn -= 360;
+    if (i && ring[i - 1][0] - lon > 180) turn += 360;
+    return [+(lon + turn).toFixed(2), lat];
+  });
+  // Antarctica goes all the way round the pole, so it is left as it is.
+  if (turn !== 0) return [ring];
+  const lons = points.map((p) => p[0]);
+  const shift = Math.max(...lons) > 180 ? -360 : Math.min(...lons) < -180 ? 360 : 0;
+  return shift ? [points, points.map(([lon, lat]) => [+(lon + shift).toFixed(2), lat])] : [points];
+}
+
 const countries = topo.objects.countries.geometries.map((g) => ({
   name: g.properties.name,
   // Flat [lon, lat, lon, lat, ...] per ring.
-  rings: (g.type === 'Polygon' ? g.arcs : g.arcs.flat()).map((ring) => ringOf(ring).flat()),
+  rings: (g.type === 'Polygon' ? g.arcs : g.arcs.flat()).flatMap((ring) => unwrapped(ringOf(ring))).map((ring) => ring.flat()),
 })).sort((a, b) => a.name.localeCompare(b.name));
 
 const out = path.join(__dirname, '..', 'atlas', 'app', 'map.js');

@@ -1,4 +1,4 @@
-// Graph Sketch: two Study Hub question types, sketching a function and drawing a force diagram (forces.js).
+// Graph Sketch: three Study Hub question types: sketch a function, match a curve, and draw a force diagram (forces.js).
 PolyKitAddons.register('graph-sketch', async (api) => {
   'use strict';
   const Kit = window.GraphSketchKit;
@@ -60,6 +60,38 @@ PolyKitAddons.register('graph-sketch', async (api) => {
       last = y;
     }
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The correct graph">${p.grid}<path d="${d}" class="graph-sketch-truth" /></svg>`;
+  }
+
+  const graphData = (draft) => {
+    const data = { expression: String(draft.expression || '').trim() };
+    for (const key of ['x_min', 'x_max', 'y_min', 'y_max']) if (Number.isFinite(draft[key])) data[key] = draft[key];
+    return data;
+  };
+  const graphProblem = (data) => (data.expression ? attempt(() => {
+    Graph.compile(data.expression);
+    Graph.windowOf(data);
+  }) : 'Type the function.');
+
+  /** The edges of the grid, two to a row, and a button that fits the height to the curve. */
+  function windowFields(host, draft) {
+    const inputs = {};
+    for (const [a, b] of [['x_min', 'x_max'], ['y_min', 'y_max']]) {
+      const row = Kit.grid(host);
+      for (const key of [a, b]) inputs[key] = Kit.field(row, draft, key, `${key[0]} ${key.endsWith('min') ? 'from' : 'to'}`, { type: 'number' });
+    }
+    const fit = host.ownerDocument.createElement('button');
+    fit.type = 'button';
+    fit.className = 'btn btn-sm graph-sketch-fit';
+    fit.textContent = 'Fit the y axis to the curve';
+    fit.addEventListener('click', () => {
+      const range = Graph.fitY(graphData(draft));
+      if (!range) return;
+      for (const key of ['y_min', 'y_max']) {
+        draft[key] = range[key];
+        inputs[key].value = range[key];
+      }
+    });
+    host.appendChild(fit);
   }
 
   function drawSketch(board, { data, answer, readOnly, onChange }) {
@@ -126,21 +158,88 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     editor: {
       initial: () => ({ expression: '', x_min: -5, x_max: 5, y_min: -5, y_max: 5 }),
       draw(host, draft) {
-        Kit.field(host, draft, 'expression', 'Function of x', { placeholder: 'x^2 - 4' });
-        for (const [key, label] of [['x_min', 'x from'], ['x_max', 'x to'], ['y_min', 'y from'], ['y_max', 'y to']]) Kit.field(host, draft, key, label, { type: 'number' });
+        Kit.field(host, draft, 'expression', 'Function of x', { placeholder: 'x^2 - 4', hint: 'Use + - * / ^, brackets, sqrt, sin, cos, ln, exp and pi.' });
+        windowFields(host, draft);
       },
       collect(draft) {
-        const data = { expression: String(draft.expression || '').trim() };
-        for (const key of ['x_min', 'x_max', 'y_min', 'y_max']) if (Number.isFinite(draft[key])) data[key] = draft[key];
-        const error = attempt(() => {
-          Graph.compile(data.expression);
-          Graph.windowOf(data);
-        });
+        const data = graphData(draft);
+        const error = graphProblem(data);
         return error ? { error } : { data, answerText: `y = ${data.expression}` };
       },
     },
   }) });
 
+
+  // ---------------------------------------------------------------- match the curve
+  const marksOf = (data) => Graph.marks(data);
+  const dotsOn = (p, marks) => marks.map(([x, y]) => `<circle cx="${p.px(x)}" cy="${p.py(y)}" r="5" class="graph-sketch-mark" />`).join('');
+  const curve = (data, expression, cls) => {
+    const svg = truePath({ ...data, expression });
+    return svg.slice(svg.indexOf('<path'), svg.lastIndexOf('</svg>')).replace('graph-sketch-truth', cls);
+  };
+
+  function drawMatch(board, { data, answer, readOnly, onChange }) {
+    const p = plane(Graph.windowOf(data));
+    const points = data.show === 'points';
+    const live = data.plot !== 'after';
+    board.innerHTML = `<p class="graph-sketch-hint">Type an equation whose graph ${points ? 'passes through every point' : 'covers the dashed curve'}.${live ? ' Your line is drawn as you type.' : ''}</p>
+      <label class="graph-sketch-equation"><span>y =</span><input class="input" type="text" autocomplete="off" spellcheck="false" placeholder="(x - 2)^2 + 1" ${readOnly ? 'disabled' : ''} aria-label="Your equation" /></label>
+      <p class="graph-sketch-hint graph-sketch-typo"></p><div class="graph-sketch-canvas graph-sketch-plot"></div>`;
+    const input = board.querySelector('input');
+    const typo = board.querySelector('.graph-sketch-typo');
+    const canvas = board.querySelector('.graph-sketch-canvas');
+    input.value = answer?.typed || '';
+    const redraw = () => {
+      let mine = '';
+      typo.textContent = '';
+      // With "plot after checking", the line appears only once the answer is locked.
+      if (input.value.trim() && (live || readOnly)) {
+        try {
+          mine = curve(data, input.value, 'graph-sketch-line');
+        } catch (err) {
+          typo.textContent = err.message;
+        }
+      }
+      const target = points ? dotsOn(p, marksOf(data)) : curve(data, data.expression, 'graph-sketch-target');
+      canvas.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph to match">${p.grid}${target}${mine}</svg>`;
+    };
+    redraw();
+    if (readOnly) return;
+    input.addEventListener('input', () => {
+      redraw();
+      onChange({ typed: input.value });
+    });
+  }
+
+  api.study.registerQuestionType({ name: 'match', label: 'Match the curve', ...Kit.type({
+    name: 'match',
+    label: 'Match the curve',
+    problem: (data) => graphProblem(data),
+    draw: drawMatch,
+    answered: (a) => Boolean(String(a.typed || '').trim()),
+    check: (data, a) => ({ ...Graph.gradeMatch(data, a.typed), userText: `y = ${a.typed}`, correctText: `y = ${data.expression}` }),
+    solution: (data) => `<div>y = ${esc(data.expression)}</div>${truePath(data)}`,
+    editor: {
+      initial: () => ({ expression: '', x_min: -5, x_max: 5, y_min: -5, y_max: 5, show: 'curve', plot: 'live' }),
+      preview: (data) => {
+        const p = plane(Graph.windowOf(data));
+        const target = data.show === 'points' ? dotsOn(p, marksOf(data)) : curve(data, data.expression, 'graph-sketch-target');
+        return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="What the student sees">${p.grid}${target}</svg>`;
+      },
+      draw(host, draft) {
+        Kit.field(host, draft, 'expression', 'Equation to match: y =', { placeholder: '(x - 2)^2 + 1', hint: 'Any equivalent equation is accepted.' });
+        const row = Kit.grid(host);
+        Kit.field(row, draft, 'show', 'The student sees', { options: [['curve', 'The curve'], ['points', 'Points on it']] });
+        Kit.field(row, draft, 'plot', 'Their line is drawn', { options: [['live', 'As they type'], ['after', 'After checking']] });
+        windowFields(host, draft);
+      },
+      collect(draft) {
+        const data = { ...graphData(draft), show: draft.show, plot: draft.plot };
+        const error = graphProblem(data) || (data.show === 'points' && marksOf(data).length < 3 ? 'Too little of the curve is inside the grid to mark points.' : '');
+        return error ? { error } : { data, answerText: `y = ${data.expression}` };
+      },
+    },
+  }) });
 
   window.GraphSketchForces(api);
 
@@ -148,7 +247,7 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     {
       "id": "graph-sketch-help",
       "title": "Graph Sketch",
-      "summary": "Sketch functions and draw force diagrams in the Study Hub.",
+      "summary": "Sketch functions, match curves and draw force diagrams in the Study Hub.",
       "icon": "activity",
       "sections": [
         {
@@ -162,6 +261,20 @@ PolyKitAddons.register('graph-sketch', async (api) => {
             [
               "p",
               "It does not need to be neat. It has to stay close to the curve and pass through the points where the curve crosses the axes."
+            ]
+          ]
+        },
+        {
+          "id": "match",
+          "title": "Match the curve",
+          "blocks": [
+            [
+              "p",
+              "Type an equation in x until its graph covers the dashed curve, or passes through every point. Any equivalent equation is accepted."
+            ],
+            [
+              "p",
+              "Write powers with ^, for example (x - 2)^2 + 1. Some cards draw your line only after you check."
             ]
           ]
         },

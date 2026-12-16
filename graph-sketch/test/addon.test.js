@@ -41,3 +41,26 @@ test('a sketch passes only when it follows the curve', () => {
   assert.equal(Graph.gradeSketch(data, scribble).right, false, 'covering the grid does not pass');
 });
 
+
+test('any equivalent equation matches the curve, a near one does not', () => {
+  const data = { expression: '(x - 2)^2 - 3', x_min: -2, x_max: 6, y_min: -4, y_max: 6 };
+  assert.equal(Graph.gradeMatch(data, 'x^2 - 4x + 1').right, true);
+  assert.equal(Graph.gradeMatch(data, 'y = (x-2)(x-2) - 3').right, true);
+  assert.equal(Graph.gradeMatch(data, '(x - 2)^2 - 2.9').right, false);
+  assert.equal(Graph.gradeMatch({ expression: 'sqrt(x)' }, 'sqrt(abs(x))').right, false, 'defined in different places');
+  assert.match(Graph.gradeMatch(data, 'x^').note, /ends too soon/);
+  assert.equal(Graph.gradeMatch({ ...data, show: 'points' }, 'x^2 - 4x + 1').right, true);
+  assert.equal(Graph.marks(data).length, 5);
+  assert.deepEqual(Graph.fitY({ expression: 'x', x_min: 0, x_max: 10 }), { y_min: -1, y_max: 11 });
+});
+
+test('Study Hub: typing an equation in Exam Mode', async () => {
+  const h = await loadAddon(DIR, { quiet: true });
+  try {
+    const q = h.app.question('match', { mode: 'exam', card: { prompt: 'Line', data: { expression: '2x + 1' } } });
+    h.app.type(q.stage.querySelector('input'), '1 + 2*x');
+    assert.equal(q.grade().kind, 'correct');
+  } finally {
+    await h.close();
+  }
+});

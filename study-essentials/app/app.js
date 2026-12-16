@@ -13,15 +13,6 @@ PolyKitAddons.register('study-essentials', async (api) => {
     }
   };
   const lines = (s) => String(s || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const textarea = (host, draft, key, label, placeholder) => {
-    const wrap = host.ownerDocument.createElement('label');
-    wrap.className = 'study-essentials-field';
-    wrap.innerHTML = `<span>${esc(label)}</span><textarea class="textarea" rows="5" placeholder="${esc(placeholder)}"></textarea>`;
-    const input = wrap.querySelector('textarea');
-    input.value = draft[key] || '';
-    input.addEventListener('input', () => { draft[key] = input.value; });
-    host.appendChild(wrap);
-  };
 
   // ---------------------------------------------------------------- connect the diagram
   const W = 640;
@@ -137,13 +128,23 @@ PolyKitAddons.register('study-essentials', async (api) => {
     editor: {
       initial: () => ({ links: [] }),
       draw(host, draft) {
-        draft.linksText ??= (draft.links || []).join('\n');
-        draft.extraText ??= (draft.extra || []).join(', ');
-        textarea(host, draft, 'linksText', 'Arrows, one per line', 'Evaporation -> Condensation\nCondensation -> Rain');
-        Kit.field(host, draft, 'extraText', 'Extra boxes that connect to nothing (optional, separated by commas)');
+        if (!draft.rows) {
+          draft.rows = draft.links?.length ? Logic.parseLinks(draft.links).map(([from, to]) => ({ from, to })) : [{ from: '', to: '' }, { from: '', to: '' }];
+          draft.extraText = (draft.extra || []).join(', ');
+        }
+        Kit.rows(host, draft.rows, {
+          label: 'Arrows',
+          hint: 'Type the box each arrow starts at and the box it points to. Use the same name for the same box.',
+          add: 'Add arrow',
+          // A new arrow usually carries on from the last one.
+          blank: () => ({ from: draft.rows[draft.rows.length - 1]?.to || '', to: '' }),
+          columns: [{ key: 'from', label: 'From', placeholder: 'From' }, { key: 'to', label: 'To', placeholder: 'To' }],
+        });
+        Kit.field(host, draft, 'extraText', 'Extra boxes that connect to nothing (optional)', { placeholder: 'Sunlight, Wind', hint: 'Separated by commas.' });
       },
       collect(draft) {
-        const data = { links: lines(draft.linksText) };
+        const links = (draft.rows || []).filter((r) => String(r.from || '').trim() && String(r.to || '').trim()).map((r) => `${r.from.trim()} -> ${r.to.trim()}`);
+        const data = { links };
         const extra = String(draft.extraText || '').split(',').map((s) => s.trim()).filter(Boolean);
         if (extra.length) data.extra = extra;
         const error = attempt(() => Logic.nodesOf(data));
@@ -178,9 +179,11 @@ PolyKitAddons.register('study-essentials', async (api) => {
     solution: (data) => picture(data.image, covers(Logic.boxesOf(data), (b) => Logic.shown(b.label), 'is-open')),
     editor: {
       initial: () => ({ image: '', boxes: [] }),
+      ownPreview: true,
       draw: drawLabelEditor,
       collect(draft) {
         const data = { image: draft.image, boxes: (draft.boxes || []).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, label: String(b.label || '').trim() })) };
+        if (!data.image) return { error: 'Choose a picture.' };
         const error = attempt(() => Logic.boxesOf(data));
         return error ? { error } : { data, answerText: data.boxes.map((b) => Logic.shown(b.label)).join(', ') };
       },
@@ -215,7 +218,7 @@ PolyKitAddons.register('study-essentials', async (api) => {
 
   function drawLabelEditor(host, draft) {
     draft.boxes ??= [];
-    host.innerHTML = `<label class="study-essentials-field"><span>Picture (a slide, a diagram, a screenshot)</span><input type="file" class="input" accept="image/*" /></label>
+    host.innerHTML = `<label class="study-essentials-field"><span class="field-label">Picture (a slide, a diagram, a screenshot)</span><input type="file" class="input" accept="image/*" /></label>
       <p class="study-essentials-hint">Drag across each label to cover it, then type what it says. Separate other accepted spellings with |.</p>
       <div class="study-essentials-stage"></div><div class="study-essentials-answers"></div>`;
     const stage = host.querySelector('.study-essentials-stage');

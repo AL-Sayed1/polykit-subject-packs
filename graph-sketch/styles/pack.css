@@ -8,3 +8,9 @@
 .graph-sketch-line-head { fill: var(--accent); }
 .graph-sketch-truth-head { fill: var(--green); }
 .graph-sketch-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.graph-sketch-target { fill: none; stroke: var(--text-secondary); stroke-width: 5; stroke-dasharray: 10 7; }
+.graph-sketch-mark { fill: var(--green); }
+.graph-sketch-equation { display: flex; align-items: center; gap: 8px; max-width: 480px; font-size: 16px; color: var(--text-primary); }
+.graph-sketch-equation .input { flex: 1; font-family: var(--font-mono, monospace); }
+.graph-sketch-plot { cursor: default; }
+.graph-sketch-fit { align-self: flex-start; }

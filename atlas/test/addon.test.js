@@ -42,3 +42,14 @@ test('Study Hub: clicking the map answers both map questions', async () => {
     await h.close();
   }
 });
+
+test('no coastline runs across the map, and places by the date line are found', () => {
+  for (const c of MAP) {
+    if (c.name === 'Antarctica') continue;
+    for (const r of c.rings) {
+      for (let i = 2; i < r.length; i += 2) assert.ok(Math.abs(r[i] - r[i - 2]) < 180, c.name);
+    }
+  }
+  assert.equal(Atlas.countryAt(MAP, 178, -17.8)?.name, 'Fiji');
+  assert.equal(Atlas.countryAt(MAP, -175, 66)?.name, 'Russia');
+});

@@ -48,3 +48,16 @@ test('a dot structure needs every atom and lone pair', () => {
   assert.equal(Chem.gradeDots('c1ccccc1', single).right, false, 'benzene needs its double bonds');
   assert.equal(Chem.gradeDots('c1ccccc1', { ...single, bonds: ring.map((b, i) => (i < 6 && i % 2 === 0 ? [b[0], b[1], 2] : b)) }).right, true);
 });
+
+test('a drawn answer is written as SMILES that reads back as the same molecule', () => {
+  for (const smiles of ['CCO', 'CC(=O)O', 'C1CCCCC1', 'CC(C)(C)C#N', 'O=C=O', 'C1CC2CCC1C2']) {
+    const mol = Chem.parseSmiles(smiles);
+    const drawn = { atoms: mol.atoms.map((a) => ({ el: a.el })), bonds: mol.bonds };
+    const back = Chem.parseSmiles(Chem.toSmiles(drawn));
+    assert.equal(Chem.sameMolecule(Chem.withHydrogens(drawn), back), true, smiles);
+  }
+  const kekule = Chem.parseSmiles('C1=CC=CC=C1');
+  const other = { atoms: Array(6).fill({ el: 'C' }), bonds: [1, 2, 1, 2, 1, 2].map((o, i) => [i, (i + 1) % 6, o]) };
+  assert.equal(Chem.sameMolecule(Chem.withHydrogens(other), kekule), true, 'either drawing of benzene');
+  assert.throws(() => Chem.toSmiles({ atoms: [{ el: 'C' }, { el: 'C' }], bonds: [] }), /one molecule/);
+});

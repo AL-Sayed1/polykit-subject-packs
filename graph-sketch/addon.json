@@ -2,7 +2,7 @@
   "id": "graph-sketch",
   "name": "Graph Sketch",
   "version": "1.0.0",
-  "description": "Study Hub questions where you sketch a function or draw the forces on an object, checked by rule.",
+  "description": "Study Hub questions where you sketch a function, match a curve with an equation or draw the forces on an object.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
   "polykit": ">=3.0.3",
@@ -101,6 +101,60 @@
           "extra": [
             "Tension"
           ]
+        }
+      }
+    },
+    {
+      "name": "match",
+      "label": "Match the curve",
+      "description": "The person types an equation until its graph matches the target. Any equivalent equation passes.",
+      "fields": {
+        "expression": {
+          "type": "string",
+          "required": true,
+          "description": "The target function of x, with + - * / ^, brackets, sin cos tan sqrt abs ln log exp, pi, e."
+        },
+        "x_min": {
+          "type": "number",
+          "description": "Left edge of the grid (default -5)."
+        },
+        "x_max": {
+          "type": "number",
+          "description": "Right edge (default 5)."
+        },
+        "y_min": {
+          "type": "number",
+          "description": "Bottom edge (default -5)."
+        },
+        "y_max": {
+          "type": "number",
+          "description": "Top edge (default 5)."
+        },
+        "show": {
+          "type": "enum",
+          "values": [
+            "curve",
+            "points"
+          ],
+          "description": "Show the whole curve (default) or five points on it; with points, any curve through them passes."
+        },
+        "plot": {
+          "type": "enum",
+          "values": [
+            "live",
+            "after"
+          ],
+          "description": "Draw the person's line while they type (default) or only after checking."
+        }
+      },
+      "example": {
+        "prompt": "Find the equation of this parabola.",
+        "data": {
+          "expression": "(x - 2)^2 - 3",
+          "x_min": -2,
+          "x_max": 6,
+          "y_min": -4,
+          "y_max": 6
         }
       }
     }

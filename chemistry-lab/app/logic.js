@@ -66,7 +66,75 @@
       if (h === null) throw new Error(`Too many bonds on ${atom.el}.`);
       atom.h = h;
     });
-    return { atoms, bonds };
+    return aromatise({ atoms, bonds });
+  }
+
+  /** A six-ring written with alternating bonds is aromatic too, so that either way of drawing it is accepted. */
+  function aromatise(mol) {
+    const next = mol.atoms.map(() => []);
+    mol.bonds.forEach((b) => {
+      next[b[0]].push([b[1], b]);
+      next[b[1]].push([b[0], b]);
+    });
+    const rings = [];
+    const walk = (start, at, path, used) => {
+      for (const [to, bond] of next[at]) {
+        if (used.includes(bond)) continue;
+        if (to === start && used.length === 5) rings.push([...used, bond]);
+        else if (to > start && used.length < 5 && !path.includes(to)) walk(start, to, [...path, to], [...used, bond]);
+      }
+    };
+    mol.atoms.forEach((_, i) => walk(i, i, [i], []));
+    const alternating = rings.filter((ring) => {
+      const orders = ring.map((b) => b[2]);
+      return orders.every((o) => o === 1 || o === 2) && orders.every((o, i) => o !== orders[(i + 1) % 6]);
+    });
+    alternating.flat().forEach((b) => { b[2] = AROMATIC; });
+    return mol;
+  }
+
+  /** The SMILES of a drawn molecule, so a card can be made by drawing its answer. Every atom must be joined. */
+  function toSmiles(drawn) {
+    if (!drawn.atoms.length) throw new Error('Draw the molecule.');
+    const next = drawn.atoms.map(() => []);
+    drawn.bonds.forEach((b, k) => {
+      next[b[0]].push({ to: b[1], k, order: b[2] });
+      next[b[1]].push({ to: b[0], k, order: b[2] });
+    });
+    const seen = new Set();
+    const tree = new Set();
+    const closing = new Map();
+    const span = (i) => {
+      seen.add(i);
+      for (const e of next[i]) {
+        if (!seen.has(e.to)) {
+          tree.add(e.k);
+          span(e.to);
+        }
+      }
+    };
+    span(0);
+    if (seen.size !== drawn.atoms.length) throw new Error('Join every atom into one molecule.');
+    drawn.bonds.forEach((_, k) => { if (!tree.has(k)) closing.set(k, closing.size + 1); });
+    const mark = { 1: '', 2: '=', 3: '#' };
+    const written = new Set();
+    const write = (i) => {
+      written.add(i);
+      let out = drawn.atoms[i].el;
+      for (const e of next[i]) {
+        if (closing.has(e.k)) {
+          const n = closing.get(e.k);
+          out += `${mark[e.order]}${n > 9 ? `%${n}` : n}`;
+        }
+      }
+      const children = next[i].filter((e) => tree.has(e.k) && !written.has(e.to));
+      children.forEach((e, k) => {
+        const branch = mark[e.order] + write(e.to);
+        out += k < children.length - 1 ? `(${branch})` : branch;
+      });
+      return out;
+    };
+    return write(0);
   }
 
   /** A drawn molecule { atoms: [{ el }], bonds: [[i, j, order]] } with its hydrogens counted, or null if impossible. */
@@ -175,6 +243,6 @@
     return { right: true };
   }
 
-  root.ChemistryLogic = { parseSmiles, withHydrogens, hydrogens, formulaOf, sameMolecule, explicit, gradeDots };
+  root.ChemistryLogic = { parseSmiles, withHydrogens, hydrogens, formulaOf, sameMolecule, explicit, gradeDots, toSmiles };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ChemistryLogic;
 })(typeof window !== 'undefined' ? window : globalThis);

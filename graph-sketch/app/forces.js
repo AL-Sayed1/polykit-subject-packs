@@ -92,26 +92,38 @@ window.GraphSketchForces = function registerForces(api) {
     editor: {
       initial: () => ({ scene: 'block', forces: [] }),
       draw(host, draft) {
-        draft.forcesText ??= (draft.forces || []).join('\n');
-        draft.extraText ??= (draft.extra || []).join(', ');
-        Kit.field(host, draft, 'scene', 'Picture', { options: Object.entries(SCENES) });
-        Kit.field(host, draft, 'angle', 'Ramp angle in degrees (ramp only)', { type: 'number' });
-        const wrap = host.ownerDocument.createElement('label');
-        wrap.className = 'graph-sketch-field';
-        wrap.innerHTML = '<span>Forces, one per line: Name: direction size (up, down, left, right or degrees)</span><textarea class="textarea" rows="4" placeholder="Weight: down 10\nNormal: up 10"></textarea>';
-        const input = wrap.querySelector('textarea');
-        input.value = draft.forcesText;
-        input.addEventListener('input', () => { draft.forcesText = input.value; });
-        host.appendChild(wrap);
-        Kit.field(host, draft, 'extraText', 'Forces offered that do not act (optional, separated by commas)');
+        if (!draft.rows) {
+          const WORDS = { 0: 'right', 90: 'up', 180: 'left', 270: 'down' };
+          draft.rows = (draft.forces?.length ? Logic.parseForces(draft.forces) : []).map((f) => ({ name: f.name, direction: WORDS[f.angle] || 'other', degrees: WORDS[f.angle] ? '' : f.angle, size: f.size }));
+          if (!draft.rows.length) draft.rows.push({ name: 'Weight', direction: 'down', size: 10 });
+          draft.extraText = (draft.extra || []).join(', ');
+        }
+        const row = Kit.grid(host);
+        Kit.field(row, draft, 'scene', 'Picture', { options: Object.entries(SCENES) });
+        Kit.field(row, draft, 'angle', 'Ramp angle (ramp only)', { type: 'number', placeholder: '30' });
+        Kit.rows(host, draft.rows, {
+          label: 'Forces that act',
+          hint: 'Name, direction, degrees (only for "Other": 0 is right, 90 is up), and size compared with the others.',
+          add: 'Add force',
+          blank: () => ({ name: '', direction: 'up', size: 10 }),
+          columns: [
+            { key: 'name', label: 'Force name', placeholder: 'Name' },
+            { key: 'direction', label: 'Direction', options: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right'], ['other', 'Other']] },
+            { key: 'degrees', label: 'Degrees', type: 'number', placeholder: 'Degrees' },
+            { key: 'size', label: 'Size', type: 'number', placeholder: 'Size' },
+          ],
+        });
+        Kit.field(host, draft, 'extraText', 'Wrong choices to offer (optional)', { placeholder: 'Tension, Drag', hint: 'Names that do not act here, separated by commas.' });
       },
       collect(draft) {
-        const data = { scene: draft.scene, forces: String(draft.forcesText || '').split('\n').map((l) => l.trim()).filter(Boolean) };
+        const rows = (draft.rows || []).filter((r) => String(r.name || '').trim());
+        if (!rows.length) return { error: 'Name at least one force.' };
+        const data = { scene: draft.scene, forces: rows.map((r) => `${String(r.name).trim()}: ${r.direction === 'other' ? r.degrees : r.direction} ${r.size}`) };
         if (draft.scene === 'ramp' && Number.isFinite(draft.angle)) data.angle = draft.angle;
         const extra = String(draft.extraText || '').split(',').map((s) => s.trim()).filter(Boolean);
         if (extra.length) data.extra = extra;
         const error = attempt(() => Logic.parseForces(data.forces));
-        return error ? { error } : { data, answerText: words(Logic.parseForces(data.forces)) };
+        return error ? { error: 'Give every force its own name, a direction and a size above 0.' } : { data, answerText: words(Logic.parseForces(data.forces)) };
       },
     },
   }) });

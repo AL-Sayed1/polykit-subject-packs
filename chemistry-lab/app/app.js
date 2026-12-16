@@ -152,6 +152,40 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     });
   }
 
+  /** The card editor: draw the answer, or type it as SMILES. */
+  function moleculeEditor(host, draft) {
+    const holder = host.ownerDocument.createElement('div');
+    holder.className = 'chemistry-lab-board';
+    const caption = host.ownerDocument.createElement('span');
+    caption.className = 'field-label';
+    caption.textContent = draft.smiles ? 'Draw a new answer to replace the one below' : 'Draw the answer';
+    host.append(caption, holder);
+    let typed;
+    drawMolecule(holder, {
+      answer: null,
+      readOnly: false,
+      onChange(mol) {
+        try {
+          draft.smiles = Chem.toSmiles(mol);
+          draft.problem = '';
+        } catch (err) {
+          draft.smiles = '';
+          draft.problem = err.message;
+        }
+        typed.value = draft.smiles;
+      },
+    });
+    typed = Kit.field(host, draft, 'smiles', 'Or type it as SMILES', { placeholder: 'CC(=O)O', hint: 'Ethanol is CCO, carbon dioxide O=C=O, benzene c1ccccc1.' });
+    typed.addEventListener('input', () => { draft.problem = ''; });
+  }
+
+  const moleculeCard = (draft, answerText) => {
+    const smiles = String(draft.smiles || '').trim();
+    if (!smiles) return { error: draft.problem || 'Draw the molecule.' };
+    const error = attempt(() => Chem.parseSmiles(smiles));
+    return error ? { error } : { data: { smiles }, answerText: answerText(smiles) };
+  };
+
   api.study.registerQuestionType({ name: 'molecule', label: 'Draw a molecule', ...Kit.type({
     name: 'molecule',
     label: 'Draw a molecule',
@@ -170,26 +204,8 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     solution: (data) => `<div>${subscript(Chem.formulaOf(Chem.parseSmiles(data.smiles)))}, written as SMILES <code>${esc(data.smiles)}</code></div>`,
     editor: {
       initial: () => ({ smiles: '' }),
-      draw(host, draft) {
-        const input = Kit.field(host, draft, 'smiles', 'Molecule as SMILES (ethanol is CCO, benzene is c1ccccc1)', { placeholder: 'CC(=O)O' });
-        const preview = host.ownerDocument.createElement('p');
-        preview.className = 'chemistry-lab-hint';
-        host.appendChild(preview);
-        const show = () => {
-          if (!input.value.trim()) preview.textContent = '';
-          else {
-            const error = attempt(() => { preview.textContent = `Formula: ${Chem.formulaOf(Chem.parseSmiles(input.value))}`; });
-            if (error) preview.textContent = error;
-          }
-        };
-        input.addEventListener('input', show);
-        show();
-      },
-      collect(draft) {
-        const smiles = String(draft.smiles || '').trim();
-        const error = attempt(() => Chem.parseSmiles(smiles));
-        return error ? { error } : { data: { smiles }, answerText: `${Chem.formulaOf(Chem.parseSmiles(smiles))} (${smiles})` };
-      },
+      draw: moleculeEditor,
+      collect: (draft) => moleculeCard(draft, (smiles) => `${Chem.formulaOf(Chem.parseSmiles(smiles))} (${smiles})`),
     },
   }) });
 
@@ -213,14 +229,8 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     solution: (data) => `<div>${esc(dotAnswer(data.smiles))}</div>`,
     editor: {
       initial: () => ({ smiles: '' }),
-      draw(host, draft) {
-        Kit.field(host, draft, 'smiles', 'Molecule as SMILES (water is O, carbon dioxide is O=C=O)', { placeholder: 'O=C=O' });
-      },
-      collect(draft) {
-        const smiles = String(draft.smiles || '').trim();
-        const error = attempt(() => Chem.parseSmiles(smiles));
-        return error ? { error } : { data: { smiles }, answerText: dotAnswer(smiles) };
-      },
+      draw: moleculeEditor,
+      collect: (draft) => moleculeCard(draft, dotAnswer),
     },
   }) });
 
@@ -269,7 +279,7 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
           "blocks": [
             [
               "p",
-              "In a Study Hub deck, add a card and choose one of the Chemistry Lab types. Write the molecule as SMILES, for example CC(=O)O. The formula and lone pairs are worked out for you."
+              "In a Study Hub deck, add a card and choose one of the Chemistry Lab types. Draw the answer, or type it as SMILES, for example CC(=O)O. The formula and lone pairs are worked out for you."
             ],
             [
               "p",

@@ -142,6 +142,65 @@
     return { right: true };
   }
 
-  root.GraphLogic = { compile, windowOf, gradeSketch };
+  /** Five points of the curve that are inside the grid, evenly spread. */
+  function marks(data) {
+    const f = compile(data.expression);
+    const view = windowOf(data);
+    const inside = [];
+    const step = (view.xMax - view.xMin) / 20;
+    for (let k = 1; k < 20; k += 1) {
+      const x = +(view.xMin + step * k).toFixed(6);
+      const y = f(x);
+      if (Number.isFinite(y) && y >= view.yMin && y <= view.yMax) inside.push([x, y]);
+    }
+    if (inside.length <= 5) return inside;
+    return [0, 1, 2, 3, 4].map((i) => inside[Math.round((i * (inside.length - 1)) / 4)]);
+  }
+
+  /** A y range that shows the curve, or null when there is nothing to show. */
+  function fitY(data) {
+    let f;
+    try {
+      f = compile(data.expression);
+    } catch {
+      return null;
+    }
+    const from = Number.isFinite(data.x_min) ? data.x_min : -5;
+    const to = Number.isFinite(data.x_max) ? data.x_max : 5;
+    const values = Array.from({ length: 101 }, (_, i) => f(from + ((to - from) * i) / 100)).filter((v) => Number.isFinite(v) && Math.abs(v) < 1e6);
+    if (!values.length) return null;
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const margin = Math.max(1, (high - low) * 0.1);
+    return { y_min: Math.floor(low - margin), y_max: Math.ceil(high + margin) };
+  }
+
+  /** The typed equation against the card's: the same curve, or through the same points when only points are shown. */
+  function gradeMatch(data, typed) {
+    let mine;
+    try {
+      mine = compile(typed);
+    } catch (err) {
+      return { right: false, note: err.message };
+    }
+    const view = windowOf(data);
+    const close = (a, b) => Math.abs(a - b) <= (view.yMax - view.yMin) * 0.002;
+    if (data.show === 'points') {
+      const points = marks(data);
+      const hit = points.filter(([x, y]) => close(mine(x), y)).length;
+      return { right: hit === points.length, note: hit === points.length ? '' : `Your line passes through ${hit} of ${points.length} points.` };
+    }
+    const want = compile(data.expression);
+    let off = 0;
+    for (let k = 0; k < 200; k += 1) {
+      const x = view.xMin + ((view.xMax - view.xMin) * (k + 0.5)) / 200;
+      const a = want(x);
+      const b = mine(x);
+      if (Number.isFinite(a) !== Number.isFinite(b) || (Number.isFinite(a) && !close(a, b) && Math.abs(a - b) > Math.abs(a) * 1e-6)) off += 1;
+    }
+    return { right: off === 0, note: off === 0 ? '' : 'Your line is not the same curve.' };
+  }
+
+  root.GraphLogic = { compile, windowOf, gradeSketch, marks, fitY, gradeMatch };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GraphLogic;
 })(typeof window !== 'undefined' ? window : globalThis);
