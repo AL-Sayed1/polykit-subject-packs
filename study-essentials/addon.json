@@ -1,0 +1,60 @@
+{
+  "id": "study-essentials",
+  "name": "Study Essentials",
+  "version": "1.0.0",
+  "description": "Study Hub questions for any subject: connect a diagram, hidden labels, list them all and highlight the text.",
+  "author": "AL-Sayed1",
+  "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
+  "polykit": ">=3.0.3",
+  "renderer": {
+    "scripts": ["app/kit.js", "app/logic.js", "app/app.js"],
+    "styles": ["styles/kit.css", "styles/pack.css"]
+  },
+  "questionTypes": [
+    {
+      "name": "connect",
+      "label": "Connect the diagram",
+      "description": "The person draws arrows between boxes: a flowchart, cycle, hierarchy or cause and effect map.",
+      "fields": {
+        "links": { "type": "array", "items": "string", "required": true, "description": "Arrows as 'From -> To', one string each. At most 10 different boxes; keep names under 20 characters." },
+        "extra": { "type": "array", "items": "string", "description": "Boxes that no arrow touches, as distractors." }
+      },
+      "example": { "prompt": "Draw the water cycle.", "data": { "links": ["Evaporation -> Condensation", "Condensation -> Rain", "Rain -> Rivers", "Rivers -> Evaporation"] } }
+    },
+    {
+      "name": "labels",
+      "label": "Hidden labels",
+      "description": "Boxes cover labels on a picture and the person types what is under each. Best made in the card editor, which needs no coordinates.",
+      "fields": {
+        "image": { "type": "string", "required": true, "description": "data:image/... URL (png, jpeg, webp, gif or svg+xml), under 400 KB." },
+        "boxes": { "type": "array", "items": "object", "required": true, "description": "1 to 20 of { x, y, w, h, label }: position and size in percent of the picture; label may list spellings with |." }
+      },
+      "example": {
+        "prompt": "Name the two shapes.",
+        "data": {
+          "image": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect width='400' height='200' fill='%23fff'/%3E%3Ccircle cx='110' cy='110' r='60' fill='%2399cccc'/%3E%3Crect x='230' y='60' width='110' height='100' fill='%23ffcc99'/%3E%3Ctext x='80' y='35' font-size='20'%3ECircle%3C/text%3E%3Ctext x='250' y='35' font-size='20'%3ESquare%3C/text%3E%3C/svg%3E",
+          "boxes": [{ "x": 18, "y": 7, "w": 21, "h": 14, "label": "Circle" }, { "x": 61, "y": 7, "w": 23, "h": 14, "label": "Square" }]
+        }
+      }
+    },
+    {
+      "name": "list",
+      "label": "List them all",
+      "description": "The person types items in any order.",
+      "fields": {
+        "items": { "type": "array", "items": "string", "required": true, "description": "The expected items, one string each; other accepted spellings after | (for example 'USA|United States')." },
+        "need": { "type": "number", "description": "How many must be named (default all)." }
+      },
+      "example": { "prompt": "Name the four Ps of marketing.", "data": { "items": ["Product", "Price", "Place", "Promotion"] } }
+    },
+    {
+      "name": "highlight",
+      "label": "Highlight the text",
+      "description": "The person highlights phrases in a passage: errors, evidence, key terms.",
+      "fields": {
+        "text": { "type": "string", "required": true, "description": "The passage, with [[double brackets]] around each phrase to highlight. Say in the prompt what to look for." }
+      },
+      "example": { "prompt": "Highlight the two mistakes.", "data": { "text": "Plants take in [[oxygen]] to make food by photosynthesis, mostly in their [[roots]]." } }
+    }
+  ]
+}

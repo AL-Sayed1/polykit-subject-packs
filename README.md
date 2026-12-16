@@ -1,6 +1,6 @@
 # PolyKit subject packs
 
-Four addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kinds of questions to Study Hub. Install only the ones for your subjects. Answers are checked by rule, and everything works offline.
+Five addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kinds of questions to Study Hub. Install only the ones you need. Answers are checked by rule, and everything works offline.
 
 | Pack | Questions |
 | --- | --- |
@@ -8,10 +8,11 @@ Four addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kin
 | **Graph Sketch** | Sketch the curve of a function. Shift supply or demand and say what happens to price and quantity. |
 | **Atlas** | Pin a place on the map. Find a country. Put an event on a timeline. |
 | **Circuit Bench** | Wire logic gates so the circuit matches a truth table. |
+| **Study Essentials** | For any subject: connect a diagram, recall hidden labels on a picture, list them all, highlight phrases in a passage. |
 
 ## Install
 
-Get a pack's `.pkaddon` file, then in PolyKit open **Settings > Addons** and choose it. Restart PolyKit when asked.
+Download a pack's `.pkaddon` file from the [latest release](https://github.com/AL-Sayed1/polykit-subject-packs/releases/latest), then in PolyKit open **Settings > Addons** and choose it. Restart PolyKit when asked.
 
 Add cards in any Study Hub deck with **Add Card**, or ask an AI assistant connected to PolyKit to write them.
 

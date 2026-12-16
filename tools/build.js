@@ -5,7 +5,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const PACKS = { 'chemistry-lab': 'ChemistryLab', 'graph-sketch': 'GraphSketch', atlas: 'Atlas', 'circuit-bench': 'CircuitBench' };
+const PACKS = { 'chemistry-lab': 'ChemistryLab', 'graph-sketch': 'GraphSketch', atlas: 'Atlas', 'circuit-bench': 'CircuitBench', 'study-essentials': 'StudyEssentials' };
 const CLI = path.join(process.env.POLYKIT_DIR || path.join(ROOT, '..', 'polykit'), 'ai-skill', 'skills', 'polykit-addon', 'scripts', 'pkaddon.js');
 
 let failed = false;

@@ -1,6 +1,6 @@
 # polykit-subject-packs
 
-Four PolyKit addons in one repository. Read README.md for layout and build.
+Five PolyKit addons in one repository. Read README.md for layout and build.
 
 - `app/kit.js` and `styles/kit.css` in each pack are generated from `kit/`. Edit `kit/`, then run `node tools/build.js`.
 - Grading rules live in each pack's `app/logic.js`, with no page code, and are tested in `test/`.
