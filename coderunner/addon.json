@@ -1,12 +1,12 @@
 {
   "id": "coderunner",
   "name": "CodeRunner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Study Hub programming questions, checked by running your code on your own computer. Imports Moodle CodeRunner quizzes.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
   "logo": "logo.png",
-  "polykit": ">=3.1.0",
+  "polykit": ">=4.0.0",
   "main": "main/index.js",
   "renderer": {
     "scripts": [

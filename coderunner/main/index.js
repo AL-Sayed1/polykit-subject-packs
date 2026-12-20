@@ -51,7 +51,7 @@ exports.activate = async (api) => {
   };
   const fail = (message, code) => Object.assign(new Error(message), code ? { code } : {});
 
-  api.study.registerMoodleParser('coderunner', (ctx) => moodle.parse(ctx, questionType));
+  api.study.registerQuestionParser('moodle', 'coderunner', (ctx) => moodle.parse(ctx, questionType));
 
   api.ipc.handle('detect', answer(async (opts) => runner.detect({ customToolchains: settings().customToolchains, refresh: Boolean(opts?.refresh) })));
 
