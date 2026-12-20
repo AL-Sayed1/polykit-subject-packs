@@ -13,8 +13,8 @@
         {
           "id": "window",
           "title": "Runs in the PolyKit window",
-          "detail": "It can see what PolyKit shows, including your Moodle data.",
-          "tone": ""
+          "detail": "It can see your PolyKit data and do anything the window can, including installing other addons.",
+          "tone": "strong"
         },
         {
           "id": "questions",
@@ -44,8 +44,8 @@
         {
           "id": "window",
           "title": "Runs in the PolyKit window",
-          "detail": "It can see what PolyKit shows, including your Moodle data.",
-          "tone": ""
+          "detail": "It can see your PolyKit data and do anything the window can, including installing other addons.",
+          "tone": "strong"
         },
         {
           "id": "questions",
@@ -75,8 +75,8 @@
         {
           "id": "window",
           "title": "Runs in the PolyKit window",
-          "detail": "It can see what PolyKit shows, including your Moodle data.",
-          "tone": ""
+          "detail": "It can see your PolyKit data and do anything the window can, including installing other addons.",
+          "tone": "strong"
         },
         {
           "id": "questions",
@@ -112,8 +112,8 @@
         {
           "id": "window",
           "title": "Runs in the PolyKit window",
-          "detail": "It can see what PolyKit shows, including your Moodle data.",
-          "tone": ""
+          "detail": "It can see your PolyKit data and do anything the window can, including installing other addons.",
+          "tone": "strong"
         },
         {
           "id": "questions",
@@ -123,6 +123,13 @@
         }
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "polykit": "4.0.0",
+          "url": "https://github.com/AL-Sayed1/polykit-subject-packs/releases/download/coderunner-v1.0.1/coderunner.pkaddon",
+          "sha256": "f9fd475b61231733127399a4efe786cf9b7107f0e8033f563778ac6d19143ae7",
+          "size": 64835
+        },
         {
           "version": "1.0.0",
           "polykit": "3.1.0",
@@ -143,8 +150,8 @@
         {
           "id": "window",
           "title": "Runs in the PolyKit window",
-          "detail": "It can see what PolyKit shows, including your Moodle data.",
-          "tone": ""
+          "detail": "It can see your PolyKit data and do anything the window can, including installing other addons.",
+          "tone": "strong"
         },
         {
           "id": "questions",
@@ -174,8 +181,8 @@
         {
           "id": "window",
           "title": "Runs in the PolyKit window",
-          "detail": "It can see what PolyKit shows, including your Moodle data.",
-          "tone": ""
+          "detail": "It can see your PolyKit data and do anything the window can, including installing other addons.",
+          "tone": "strong"
         },
         {
           "id": "questions",
