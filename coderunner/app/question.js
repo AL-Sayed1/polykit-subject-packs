@@ -148,13 +148,15 @@
       </table>`;
   }
 
-  // Shared runner: handles acknowledgement, missing toolchains and errors; resolves to the run result or null.
-  async function runCode({ card, source, scope, noticeHost, resultsHost, esc, setBusy }) {
+  // Shared runner: handles acknowledgement, missing toolchains and errors. onResult gets the run's result, also when the
+  // person first had to allow it or install a compiler.
+  async function runCode({ card, source, scope, noticeHost, resultsHost, esc, setBusy, onResult = () => {} }) {
+    const again = () => runCode({ card, source, scope, noticeHost, resultsHost, esc, setBusy, onResult });
     const cr = api();
     if (!cr) {
       noticeHost.classList.remove('hidden');
       noticeHost.innerHTML = '<div class="coderunner-hint">Local code checking is unavailable in this build.</div>';
-      return null;
+      return;
     }
     setBusy(true);
     let res;
@@ -166,26 +168,24 @@
       setBusy(false);
     }
     if (res?.code === 'needs_ack') {
-      renderAckNotice(noticeHost, esc, () => runCode({ card, source, scope, noticeHost, resultsHost, esc, setBusy }));
-      return null;
+      renderAckNotice(noticeHost, esc, again);
+      return;
     }
     if (!res?.success) {
       noticeHost.classList.remove('hidden');
       noticeHost.innerHTML = `<div class="coderunner-hint">${escHtml(esc, res?.message || 'Could not run the code.')}</div>`;
-      return null;
+      return;
     }
     const result = res.result;
     if (result.status === 'toolchain_missing' || result.status === 'unsupported_language') {
-      renderToolchainHint(noticeHost, result.toolchain || { languageId: card.language, label: card.language }, esc, {
-        onRecheck: () => runCode({ card, source, scope, noticeHost, resultsHost, esc, setBusy }),
-      });
+      renderToolchainHint(noticeHost, result.toolchain || { languageId: card.language, label: card.language }, esc, { onRecheck: again });
       resultsHost.innerHTML = '';
-      return null;
+      return;
     }
     noticeHost.classList.add('hidden');
     noticeHost.innerHTML = '';
     renderResults(resultsHost, { ...result, scope }, card, esc);
-    return result;
+    onResult(result);
   }
 
   function ratingForRatio(ratio) {
@@ -273,7 +273,7 @@
 
     const doCheck = async () => {
       if (!checkBtn || checkBtn.disabled) return;
-      const result = await runCode({
+      await runCode({
         card,
         source: getSource(),
         scope: 'all',
@@ -285,12 +285,14 @@
           if (runBtn) runBtn.disabled = b;
           checkBtn.textContent = b ? 'Checking…' : 'Check';
         },
+        onResult(result) {
+          if (isExam) return;
+          const ratio = result.total ? result.passCount / result.total : 0;
+          recordSessionAccuracy?.(ratio >= 1);
+          revealSample(true);
+          revealPracticeCard?.(q.card, ratingForRatio(ratio));
+        },
       });
-      if (!result || isExam) return;
-      const ratio = result.total ? result.passCount / result.total : 0;
-      recordSessionAccuracy?.(ratio >= 1);
-      revealSample(true);
-      revealPracticeCard?.(q.card, ratingForRatio(ratio));
     };
 
     if (ed) {

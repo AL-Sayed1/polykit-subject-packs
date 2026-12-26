@@ -60,6 +60,8 @@ window.GraphSketchForces = function registerForces(api, paper) {
       const redraw = () => {
         canvas.innerHTML = picture(data, drawn.map((d) => arrow(d, d.size, 'graph-sketch-line')).join(''));
         board.querySelectorAll('[data-force]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.force === picked)));
+        const remove = board.querySelector('[data-remove]');
+        if (remove) remove.disabled = !drawn.some((d) => d.name === picked);
       };
       redraw();
       if (readOnly) return;

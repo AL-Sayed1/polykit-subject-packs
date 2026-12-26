@@ -18,6 +18,7 @@
     } catch {
       throw new Error('Cannot read that pattern.');
     }
+    if (![...strings(alphabet)].some((s) => regex.test(s))) throw new Error(`The pattern must accept at least one string of ${LONGEST} symbols or fewer.`);
     return { alphabet, pattern, regex, maxStates: data.max_states > 0 ? data.max_states : 0 };
   }
 
@@ -64,6 +65,36 @@
     return { yes, no };
   }
 
-  root.MachineLogic = { read, accepts, grade, examples };
+  /**
+   * The smallest machine for the card, or null when it needs more than `most` states. Two beginnings are the same state
+   * when the same endings finish them; a state that can never accept is left out, as a missing move rejects too.
+   */
+  function solve(data, most = 8) {
+    const card = read(data);
+    const endings = [...strings(card.alphabet)].filter((s) => s.length <= 5);
+    const after = (text) => endings.map((end) => +card.regex.test(text + end)).join('');
+    const ids = new Map([[after(''), 's1']]);
+    const states = [{ id: 's1', accept: card.regex.test('') }];
+    const moves = [];
+    const queue = [['', 's1']];
+    while (queue.length) {
+      const [text, from] = queue.shift();
+      for (const symbol of card.alphabet) {
+        const key = after(text + symbol);
+        if (!key.includes('1')) continue;
+        if (!ids.has(key)) {
+          if (states.length === most) return null;
+          ids.set(key, `s${states.length + 1}`);
+          states.push({ id: ids.get(key), accept: card.regex.test(text + symbol) });
+          queue.push([text + symbol, ids.get(key)]);
+        }
+        moves.push({ from, to: ids.get(key), symbol });
+      }
+    }
+    const machine = { states, moves };
+    return grade({ ...data, max_states: 0 }, machine).right ? machine : null;
+  }
+
+  root.MachineLogic = { read, accepts, grade, examples, solve };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.MachineLogic;
 })(typeof window !== 'undefined' ? window : globalThis);

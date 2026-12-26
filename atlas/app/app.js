@@ -86,12 +86,16 @@ PolyKitAddons.register('atlas', async (api) => {
       if (!k) return view(boxOf(region));
       const w = Math.min(360, box[2] * k);
       const h = (w / box[2]) * box[3];
-      const centre = marks[0] ? [marks[0].lon + 180, 90 - marks[0].lat] : [box[0] + box[2] / 2, box[1] + box[3] / 2];
+      // Zoom towards the pin while it is in sight, and otherwise towards wherever the person has dragged to.
+      const pin = marks[0] && [marks[0].lon + 180, 90 - marks[0].lat];
+      const seen = pin && pin[0] >= box[0] && pin[0] <= box[0] + box[2] && pin[1] >= box[1] && pin[1] <= box[1] + box[3];
+      const centre = seen ? pin : [box[0] + box[2] / 2, box[1] + box[3] / 2];
       view([centre[0] - w / 2, centre[1] - h / 2, w, h]);
     });
     let drag = null;
     let dragged = false;
     svg.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
       drag = { x: e.clientX, y: e.clientY, box: [...box] };
       dragged = false;
     });
@@ -109,6 +113,7 @@ PolyKitAddons.register('atlas', async (api) => {
     svg.addEventListener('click', (e) => {
       if (dragged || !onPick) return;
       const at = Kit.svgPoint(e, svg);
+      if (at.x < 0 || at.x > 360 || at.y < 0 || at.y > 180) return;
       const picked = e.target.closest?.('[data-country]');
       onPick({ lon: +(at.x - 180).toFixed(3), lat: +(90 - at.y).toFixed(3), country: picked ? MAP[Number(picked.dataset.country)].name : '' });
       mark();
@@ -123,9 +128,11 @@ PolyKitAddons.register('atlas', async (api) => {
   api.study.registerQuestionType({ name: 'place', label: 'Pin a place', ...Kit.type({
     name: 'place',
     label: 'Pin a place',
-    problem: (data) => (Math.abs(data.lat) <= 90 && Math.abs(data.lon) <= 180 ? '' : 'It needs a latitude and a longitude.'),
+    problem: (data) => ([data.lat, data.lon].every(Number.isFinite) && Math.abs(data.lat) <= 90 && Math.abs(data.lon) <= 180 ? '' : 'It needs a latitude and a longitude.'),
     draw(board, { data, answer, readOnly, onChange }) {
       const marks = answer ? [{ ...answer, kind: 'mine' }] : [];
+      // Once it is answered, the right place is on the same map.
+      if (readOnly) marks.push({ lon: Number(data.lon), lat: Number(data.lat), kind: 'right' });
       drawMap(board, {
         region: regionOf(data),
         marks,
@@ -188,6 +195,7 @@ PolyKitAddons.register('atlas', async (api) => {
     problem: (data) => (Atlas.findCountry(MAP, data.country) ? '' : `"${data.country || ''}" is not a country on this map.`),
     draw(board, { data, answer, readOnly, onChange }) {
       const lit = answer ? [{ name: answer.country, kind: 'mine' }] : [];
+      if (readOnly) lit.push({ name: data.country, kind: 'right' });
       drawMap(board, {
         region: regionOf(data),
         lit,
@@ -202,18 +210,20 @@ PolyKitAddons.register('atlas', async (api) => {
     },
     answered: (a) => Boolean(a.country),
     check(data, answer) {
-      const want = Atlas.findCountry(MAP, data.country).name;
-      const right = answer.country === want;
-      return { right, note: right ? '' : `That is ${answer.country}.`, userText: answer.country, correctText: want };
+      const want = Atlas.findCountry(MAP, data.country);
+      const got = Atlas.findCountry(MAP, answer.country);
+      const picked = got ? Atlas.fullName(got) : answer.country;
+      const right = got === want;
+      return { right, note: right ? '' : `That is ${picked}.`, userText: picked, correctText: Atlas.fullName(want) };
     },
     solution(data) {
-      return `<div>${esc(Atlas.findCountry(MAP, data.country).name)}</div>`;
+      return `<div>${esc(Atlas.fullName(Atlas.findCountry(MAP, data.country)))}</div>`;
     },
     print(data) {
       const name = Atlas.findCountry(MAP, data.country).name;
       return {
         blocks: [{ kind: 'note', text: 'Shade the country on the map.' }, printed(regionOf(data))],
-        answer: [{ kind: 'text', text: name }, printed(regionOf(data), { lit: name })],
+        answer: [{ kind: 'text', text: Atlas.fullName(Atlas.findCountry(MAP, name)) }, printed(regionOf(data), { lit: name })],
       };
     },
     editor: {
@@ -221,7 +231,7 @@ PolyKitAddons.register('atlas', async (api) => {
       ownPreview: true,
       draw(host, draft) {
         const row = Kit.grid(host);
-        const list = Kit.field(row, draft, 'country', 'Country', { options: [['', 'Choose, or click the map'], ...MAP.map((c) => [c.name, c.name])] });
+        const list = Kit.field(row, draft, 'country', 'Country', { options: [['', 'Choose, or click the map'], ...MAP.map((c) => [c.name, Atlas.fullName(c)]).sort((a, b) => a[1].localeCompare(b[1]))] });
         const region = regionField(row, draft);
         const holder = host.ownerDocument.createElement('div');
         holder.className = 'atlas-board';
@@ -243,7 +253,7 @@ PolyKitAddons.register('atlas', async (api) => {
       },
       collect(draft) {
         const found = Atlas.findCountry(MAP, draft.country);
-        return found ? { data: { country: found.name, region: draft.region }, answerText: found.name } : { error: 'Choose the country.' };
+        return found ? { data: { country: found.name, region: draft.region }, answerText: Atlas.fullName(found) } : { error: 'Choose the country.' };
       },
     },
   }) });

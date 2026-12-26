@@ -53,3 +53,26 @@ test('no coastline runs across the map, and places by the date line are found', 
   assert.equal(Atlas.countryAt(MAP, 178, -17.8)?.name, 'Fiji');
   assert.equal(Atlas.countryAt(MAP, -175, 66)?.name, 'Russia');
 });
+
+test('countries go by their whole names, and by what people call them', () => {
+  for (const c of MAP) assert.equal(Atlas.findCountry(MAP, Atlas.fullName(c)), c, c.name);
+  assert.ok(!MAP.some((c) => /\./.test(Atlas.fullName(c))), 'no shortened names on screen');
+  for (const [name, on] of [['the Netherlands', 'Netherlands'], ['UAE', 'United Arab Emirates'], ['Türkiye', 'Turkey'], ['Côte d’Ivoire', "Côte d'Ivoire"], ['DRC', 'Dem. Rep. Congo'], ['Swaziland', 'eSwatini']]) {
+    assert.equal(Atlas.findCountry(MAP, name)?.name, on);
+  }
+});
+
+test('Study Hub: once answered, the map shows the right place too', async () => {
+  const h = await loadAddon(DIR, { quiet: true });
+  try {
+    const place = h.app.question('place', { mode: 'practice', card: { prompt: 'Pin Kyoto', data: { name: 'Kyoto', lat: 35, lon: 135.8 } } });
+    assert.equal(place.stage.querySelector('.atlas-pin'), null, 'not before');
+    h.app.fire(place.stage.querySelector('.atlas-reveal'), 'click');
+    assert.ok(place.stage.querySelector('.atlas-pin.atlas-right'));
+    const country = h.app.question('country', { mode: 'practice', card: { prompt: 'Find Peru', data: { country: 'Peru' } } });
+    h.app.fire(country.stage.querySelector('.atlas-reveal'), 'click');
+    assert.ok(country.stage.querySelector('path.atlas-right'));
+  } finally {
+    await h.close();
+  }
+});

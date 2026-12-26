@@ -71,6 +71,30 @@ test('running code needs the one-time consent, and reads the tests from the save
   }
 });
 
+test('practice: the first Check counts, even though it has to ask before running code', async () => {
+  const card = sum();
+  card.deckId = 'd1';
+  const h = await loadAddon(DIR, { quiet: true, decks: [{ id: 'd1', title: 'Code', cards: [card] }] });
+  try {
+    const q = h.app.question('code', { mode: 'practice', card });
+    const input = q.stage.querySelector('textarea');
+    input.value = 'function sq(x) { return x * x; }';
+    h.app.fire(input, 'input');
+    const until = async (selector) => {
+      for (let i = 0; i < 200 && !q.stage.querySelector(selector); i += 1) await new Promise((r) => setTimeout(r, 50));
+      return q.stage.querySelector(selector);
+    };
+    h.app.fire(q.stage.querySelector('[data-cr-check]'), 'click');
+    h.app.fire(await until('[data-cr-ack]'), 'click');
+    assert.ok(await until('.coderunner-banner.is-ok'));
+    await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(q.accuracy, [true]);
+    assert.equal(q.revealed.at(-1).rating, 3);
+  } finally {
+    await h.close();
+  }
+});
+
 test('Exam Mode: the answer is kept and self-graded; a printed card gives nothing away', async () => {
   const h = await loadAddon(DIR, { quiet: true });
   try {

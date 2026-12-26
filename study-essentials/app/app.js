@@ -1,4 +1,4 @@
-// Study Essentials: four Study Hub question types for any subject.
+// Study Essentials: two Study Hub question types for any subject.
 PolyKitAddons.register('study-essentials', async (api) => {
   'use strict';
   const Kit = window.StudyEssentialsKit;
@@ -20,6 +20,14 @@ PolyKitAddons.register('study-essentials', async (api) => {
   const BOX_W = 128;
   const BOX_H = 38;
 
+  /** A box's name on one line, or on two when it is long. */
+  function nameLines(name) {
+    if (name.length <= 19) return [name];
+    const cut = name.lastIndexOf(' ', 19) > 0 ? name.lastIndexOf(' ', 19) : 18;
+    const rest = name.slice(cut).trim();
+    return [name.slice(0, cut), rest.length > 19 ? `${rest.slice(0, 18)}…` : rest];
+  }
+
   function diagram(nodes, places, links, picked, kind = 'mine') {
     const arrows = links.map(([a, b], k) => {
       const p = places[nodes.indexOf(a)];
@@ -39,8 +47,9 @@ PolyKitAddons.register('study-essentials', async (api) => {
     }).join('');
     const boxes = nodes.map((name, i) => {
       const { x, y } = places[i];
-      const label = name.length > 19 ? `${name.slice(0, 18)}…` : name;
-      return `<g data-node="${i}"><title>${esc(name)}</title><rect x="${x - BOX_W / 2}" y="${y - BOX_H / 2}" width="${BOX_W}" height="${BOX_H}" rx="8" class="study-essentials-node${i === picked ? ' is-picked' : ''}" /><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12">${esc(label)}</text></g>`;
+      const label = nameLines(name);
+      const text = label.map((line, k) => `<text x="${x}" y="${y + 4 + (label.length === 2 ? k * 14 - 7 : 0)}" text-anchor="middle" font-size="12">${esc(line)}</text>`).join('');
+      return `<g data-node="${i}"><title>${esc(name)}</title><rect x="${x - BOX_W / 2}" y="${y - BOX_H / 2}" width="${BOX_W}" height="${BOX_H}" rx="8" class="study-essentials-node${i === picked ? ' is-picked' : ''}" />${text}</g>`;
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram">${boxes}${arrows}</svg>`;
   }
@@ -298,7 +307,7 @@ PolyKitAddons.register('study-essentials', async (api) => {
     icon: 'book',
     sections: [
       { id: 'connect', title: 'Connect the diagram', blocks: [['p', 'Click a box, then the box its arrow points to. Click an arrow to remove it, and drag boxes to tidy up. Every arrow has to be there, pointing the right way, and no others.']] },
-      { id: 'labels', title: 'Hidden labels', blocks: [['p', 'Type what is under each numbered box. Capitals, punctuation and a final s do not matter.'], ['p', 'To make a card, choose a picture, drag across each label to cover it, and type what it says.']] },
+      { id: 'labels', title: 'Hidden labels', blocks: [['p', 'Also known as image occlusion. Type what is under each numbered box. Capitals, punctuation and a final s do not matter.'], ['p', 'To make a card, choose a picture, drag across each label to cover it, and type what it says.']] },
       { id: 'cards', title: 'Making cards', blocks: [['p', 'In a Study Hub deck, add a card and choose one of the Study Essentials types. You can also ask an AI assistant connected to PolyKit to write them. Hidden labels needs a picture, which is easiest to add yourself.']] },
     ],
   }]);

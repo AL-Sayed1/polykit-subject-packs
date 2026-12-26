@@ -1,6 +1,7 @@
 .atlas-board svg { cursor: crosshair; }
 .atlas-land path { fill: var(--border-hairline); stroke: var(--text-secondary); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
 .atlas-land path.atlas-mine { fill: var(--accent); }
+.atlas-land path.atlas-right { fill: var(--green); }
 .atlas-pin { stroke: var(--bg-input); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .atlas-pin.atlas-mine { fill: var(--accent); }
 .atlas-pin.atlas-right { fill: var(--green); }

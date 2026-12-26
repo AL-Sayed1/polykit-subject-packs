@@ -18,6 +18,7 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
   const ELEMENTS = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I'];
   const WIDTH = 640;
   const HEIGHT = 340;
+  const PAPER = '.chemistry-lab-bond{stroke:#111;stroke-width:2}.chemistry-lab-hit{stroke:none}.chemistry-lab-atom{fill:#fff;stroke:#bbb}.chemistry-lab-dot{fill:#111}';
   const copy = (mol) => ({ atoms: (mol?.atoms || []).map((a) => ({ ...a })), bonds: (mol?.bonds || []).map((b) => [...b]) });
 
   /** Where an atom's lone pairs go: each in the widest gap left by its bonds and the pairs before it. */
@@ -152,17 +153,26 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     });
   }
 
-  /** The card editor: draw the answer, or type it as SMILES. */
+  /** A SMILES as a molecule laid out for the board, or null while it cannot be read. */
+  const drawnFrom = (smiles) => {
+    try {
+      return Chem.layout(Chem.parseSmiles(smiles), WIDTH, HEIGHT);
+    } catch {
+      return null;
+    }
+  };
+
+  /** The card editor: draw the answer, or type it as SMILES. Each keeps the other up to date. */
   function moleculeEditor(host, draft) {
     const holder = host.ownerDocument.createElement('div');
     holder.className = 'chemistry-lab-board';
     const caption = host.ownerDocument.createElement('span');
     caption.className = 'field-label';
-    caption.textContent = draft.smiles ? 'Draw a new answer to replace the one below' : 'Draw the answer';
+    caption.textContent = 'Draw the answer';
     host.append(caption, holder);
     let typed;
-    drawMolecule(holder, {
-      answer: null,
+    const board = (answer) => drawMolecule(holder, {
+      answer,
       readOnly: false,
       onChange(mol) {
         try {
@@ -175,8 +185,13 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
         typed.value = draft.smiles;
       },
     });
+    board(draft.smiles ? drawnFrom(draft.smiles) : null);
     typed = Kit.field(host, draft, 'smiles', 'Or type it as SMILES', { placeholder: 'CC(=O)O', hint: 'Ethanol is CCO, carbon dioxide O=C=O, benzene c1ccccc1.' });
-    typed.addEventListener('input', () => { draft.problem = ''; });
+    typed.addEventListener('input', () => {
+      draft.problem = '';
+      const mol = drawnFrom(typed.value);
+      if (mol || !typed.value.trim()) board(mol);
+    });
   }
 
   const moleculeCard = (draft, answerText) => {
@@ -201,27 +216,28 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
       const note = right ? '' : got === want ? 'Right formula, but the atoms are joined differently.' : `You drew ${got}; the answer is ${want}.`;
       return { right, note, userText: got, correctText: `${want} (${data.smiles})` };
     },
-    solution: (data) => `<div>${subscript(Chem.formulaOf(Chem.parseSmiles(data.smiles)))}, written as SMILES <code>${esc(data.smiles)}</code></div>`,
+    solution: (data) => `${picture(drawnFrom(data.smiles), -1)}<div>${subscript(Chem.formulaOf(Chem.parseSmiles(data.smiles)))}, written as SMILES <code>${esc(data.smiles)}</code></div>`,
     print: (data) => ({
       blocks: [Kit.space()],
-      answer: [{ kind: 'text', text: `${Chem.formulaOf(Chem.parseSmiles(data.smiles))}, written as SMILES ${data.smiles}` }],
+      answer: [{ kind: 'text', text: `${Chem.formulaOf(Chem.parseSmiles(data.smiles))}, written as SMILES ${data.smiles}` }, Kit.drawing(picture(drawnFrom(data.smiles), -1), PAPER)],
     }),
     editor: {
       initial: () => ({ smiles: '' }),
+      ownPreview: true,
       draw: moleculeEditor,
       collect: (draft) => moleculeCard(draft, (smiles) => `${Chem.formulaOf(Chem.parseSmiles(smiles))} (${smiles})`),
     },
   }) });
 
   const dotText = (mol) => `${Chem.formulaOf(mol)} with ${mol.atoms.reduce((n, a) => n + (a.pairs || 0), 0)} lone pairs`;
-  /** The answer laid out roughly, for the reveal: the lone pairs each atom needs, listed in words. */
+  const structure = (smiles) => Chem.dotStructure(smiles, WIDTH, HEIGHT);
+  /** The answer in words: how many lone pairs each kind of atom that has any needs. */
   const dotAnswer = (smiles) => {
-    const mol = Chem.explicit(Chem.parseSmiles(smiles));
-    const used = (i) => mol.bonds.reduce((n, b) => n + (b[0] === i || b[1] === i ? Math.round(b[2]) : 0), 0);
-    const outer = { H: 1, B: 3, C: 4, N: 5, O: 6, F: 7, P: 5, S: 6, Cl: 7, Br: 7, I: 7 };
-    const needs = [...new Set(mol.atoms.map((a, i) => `${a.el}: ${Math.max(0, Math.floor((outer[a.el] - used(i)) / 2))}`))];
-    return `${Chem.formulaOf(mol)} (SMILES ${smiles}). Lone pairs on each atom: ${needs.join(', ')}`;
+    const mol = structure(smiles);
+    const needs = [...new Set(mol.atoms.filter((a) => a.pairs).map((a) => `${a.el} has ${a.pairs}`))];
+    return `${Chem.formulaOf(mol)}. Lone pairs: ${needs.length ? needs.join(', ') : 'none'}`;
   };
+  const dotPicture = (smiles) => picture(structure(smiles), -1, true);
 
   api.study.registerQuestionType({ name: 'dots', label: 'Electron dot structure', ...Kit.type({
     name: 'dots',
@@ -230,10 +246,10 @@ PolyKitAddons.register('chemistry-lab', async (api) => {
     draw: (board, state) => drawMolecule(board, state, true),
     answered: (answer) => Array.isArray(answer.atoms) && answer.atoms.length > 0,
     check: (data, answer) => ({ ...Chem.gradeDots(data.smiles, answer), userText: dotText(answer), correctText: dotAnswer(data.smiles) }),
-    solution: (data) => `<div>${esc(dotAnswer(data.smiles))}</div>`,
+    solution: (data) => `${dotPicture(data.smiles)}<div>${esc(dotAnswer(data.smiles))}</div>`,
     print: (data) => ({
       blocks: [{ kind: 'note', text: 'Draw every atom, bond and lone pair.' }, Kit.space()],
-      answer: [{ kind: 'text', text: dotAnswer(data.smiles) }],
+      answer: [{ kind: 'text', text: dotAnswer(data.smiles) }, Kit.drawing(dotPicture(data.smiles), PAPER)],
     }),
     editor: {
       initial: () => ({ smiles: '' }),

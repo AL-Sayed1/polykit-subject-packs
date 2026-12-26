@@ -61,7 +61,9 @@
     atoms.forEach((atom, i) => {
       if (atom.h !== null) return;
       const mine = bonds.filter((b) => b[0] === i || b[1] === i);
-      const sum = mine.reduce((total, b) => total + (b[2] === AROMATIC ? 1 : b[2]), 0) + (atom.aromatic && ['C', 'N', 'P'].includes(atom.el) && !(atom.el !== 'C' && mine.length === 3) ? 1 : 0);
+      // One more for the atom's share of the ring's double bonds, unless it has a double bond outside the ring (C=O).
+      const shares = atom.aromatic && ['C', 'N', 'P'].includes(atom.el) && !(atom.el !== 'C' && mine.length === 3) && !mine.some((b) => b[2] === 2);
+      const sum = mine.reduce((total, b) => total + (b[2] === AROMATIC ? 1 : b[2]), 0) + (shares ? 1 : 0);
       const h = hydrogens(atom.el, sum);
       if (h === null) throw new Error(`Too many bonds on ${atom.el}.`);
       atom.h = h;
@@ -85,11 +87,17 @@
       }
     };
     mol.atoms.forEach((_, i) => walk(i, i, [i], []));
-    const alternating = rings.filter((ring) => {
-      const orders = ring.map((b) => b[2]);
-      return orders.every((o) => o === 1 || o === 2) && orders.every((o, i) => o !== orders[(i + 1) % 6]);
-    });
-    alternating.flat().forEach((b) => { b[2] = AROMATIC; });
+    // A ring joined to one already found counts its shared bond as either, so naphthalene is aromatic however it is drawn.
+    const alternates = (ring) => [1, 2].some((first) => ring.every((b, i) => b[2] === AROMATIC || b[2] === (i % 2 ? 3 - first : first)));
+    let found = true;
+    while (found) {
+      found = false;
+      for (const ring of rings) {
+        if (ring.every((b) => b[2] === AROMATIC) || !alternates(ring)) continue;
+        ring.forEach((b) => { b[2] = AROMATIC; });
+        found = true;
+      }
+    }
     return mol;
   }
 
@@ -149,6 +157,9 @@
     return { atoms, bonds: drawn.bonds };
   }
 
+  // The usual order without carbon: NH3, HCl, SO2, and hydrogen first in water and the acids (H2O, H2SO4).
+  const ORDER = ['B', 'P', 'N', 'H', 'S', 'I', 'Br', 'Cl', 'O', 'F'];
+
   function formulaOf(mol) {
     const count = {};
     for (const a of mol.atoms) {
@@ -156,7 +167,7 @@
       if (a.h) count.H = (count.H || 0) + a.h;
     }
     const keys = Object.keys(count).sort((a, b) => {
-      const rank = (x) => (count.C && x === 'C' ? 0 : count.C && x === 'H' ? 1 : 2);
+      const rank = (x) => (count.C ? (x === 'C' ? 0 : x === 'H' ? 1 : 2) : x === 'H' && count.O ? -1 : ORDER.indexOf(x));
       return rank(a) - rank(b) || a.localeCompare(b);
     });
     return keys.map((k) => `${k}${count[k] > 1 ? count[k] : ''}`).join('');
@@ -223,6 +234,163 @@
     return { atoms, bonds };
   }
 
+  // ---------------------------------------------------------------- drawing a molecule from its SMILES
+  /** Aromatic bonds written as single and double ones, so the molecule can be drawn. */
+  function kekule(mol) {
+    const bonds = mol.bonds.map((b) => [...b]);
+    const ring = bonds.filter((b) => b[2] === AROMATIC);
+    const used = mol.atoms.map((a, i) => a.h + bonds.reduce((n, b) => n + (b[0] === i || b[1] === i ? Math.floor(b[2]) : 0), 0));
+    const open = new Set(mol.atoms.map((_, i) => i).filter((i) => ring.some((b) => b[0] === i || b[1] === i) && !(VALENCE[mol.atoms[i].el] || []).includes(used[i])));
+    const pair = () => {
+      const [i] = open;
+      if (i === undefined) return true;
+      for (const b of ring) {
+        const other = b[0] === i ? b[1] : b[1] === i ? b[0] : -1;
+        if (other < 0 || !open.has(other)) continue;
+        open.delete(i);
+        open.delete(other);
+        b[2] = 2;
+        if (pair()) return true;
+        b[2] = AROMATIC;
+        open.add(i);
+        open.add(other);
+      }
+      return false;
+    };
+    pair();
+    for (const b of ring) if (b[2] === AROMATIC) b[2] = 1;
+    return { atoms: mol.atoms.map((a) => ({ ...a })), bonds };
+  }
+
+  /** The smallest ring through each bond, as lists of atoms in order. */
+  function ringsOf(mol, next) {
+    const rings = new Map();
+    for (const [a, b] of mol.bonds) {
+      const from = new Map([[a, -1]]);
+      const queue = [a];
+      while (queue.length && !from.has(b)) {
+        const at = queue.shift();
+        for (const to of next[at]) {
+          if (from.has(to) || (at === a && to === b)) continue;
+          from.set(to, at);
+          queue.push(to);
+        }
+      }
+      if (!from.has(b)) continue;
+      const ring = [];
+      for (let at = b; at !== -1; at = from.get(at)) ring.push(at);
+      rings.set([...ring].sort((x, y) => x - y).join(), ring);
+    }
+    return [...rings.values()].sort((x, y) => x.length - y.length);
+  }
+
+  /** Places every atom for a drawing `width` by `height`: rings as regular polygons, chains as a zigzag. */
+  function layout(source, width, height) {
+    const mol = kekule(source);
+    const next = mol.atoms.map(() => []);
+    for (const [a, b] of mol.bonds) {
+      next[a].push(b);
+      next[b].push(a);
+    }
+    const rings = ringsOf(mol, next);
+    const at = mol.atoms.map(() => null);
+    const order = (a, b) => mol.bonds.find((x) => (x[0] === a && x[1] === b) || (x[0] === b && x[1] === a))[2];
+    const queue = [];
+    const put = (i, x, y) => {
+      if (at[i]) return;
+      at[i] = { x, y };
+      queue.push(i);
+    };
+    const middle = (list) => list.reduce((m, p) => ({ x: m.x + p.x / list.length, y: m.y + p.y / list.length }), { x: 0, y: 0 });
+    /** A ring around the centre, starting with `ring[0]` at `angle` from it. */
+    const polygon = (ring, centre, angle, turn) => {
+      const r = 0.5 / Math.sin(Math.PI / ring.length);
+      ring.forEach((i, k) => put(i, centre.x + r * Math.cos(angle + (turn * 2 * Math.PI * k) / ring.length), centre.y + r * Math.sin(angle + (turn * 2 * Math.PI * k) / ring.length)));
+    };
+    const startingAt = (ring, i) => [...ring.slice(ring.indexOf(i)), ...ring.slice(0, ring.indexOf(i))];
+    /** Rings that share a bond with what is already drawn go on its empty side. */
+    const fuse = () => {
+      for (let again = true; again;) {
+        again = false;
+        for (const ring of rings) {
+          if (ring.every((i) => at[i])) continue;
+          const k = ring.findIndex((i, n) => at[i] && at[ring[(n + 1) % ring.length]]);
+          if (k < 0) continue;
+          const [p, q] = [at[ring[k]], at[ring[(k + 1) % ring.length]]];
+          const mid = middle([p, q]);
+          const away = Math.sqrt(Math.max(0, 0.25 / Math.sin(Math.PI / ring.length) ** 2 - 0.25));
+          const sides = [1, -1].map((s) => ({ x: mid.x - s * (q.y - p.y) * away, y: mid.y + s * (q.x - p.x) * away }));
+          const room = (c) => Math.min(...at.filter(Boolean).filter((o) => o !== p && o !== q).map((o) => Math.hypot(o.x - c.x, o.y - c.y)), 99);
+          const centre = room(sides[0]) >= room(sides[1]) ? sides[0] : sides[1];
+          const a = Math.atan2(p.y - centre.y, p.x - centre.x);
+          const b = Math.atan2(q.y - centre.y, q.x - centre.x);
+          polygon(startingAt(ring, ring[k]), centre, a, Math.sin(b - a) >= 0 ? 1 : -1);
+          again = true;
+        }
+      }
+    };
+    const first = rings[0];
+    if (first) polygon(first, { x: 0, y: 0 }, -Math.PI / 2, 1);
+    else put(Math.max(0, next.findIndex((n) => n.length === 1)), 0, 0);
+    fuse();
+    const bend = new Map();
+    while (queue.length) {
+      const i = queue.shift();
+      const here = at[i];
+      const placed = next[i].filter((j) => at[j]);
+      const todo = next[i].filter((j) => !at[j]);
+      if (!todo.length) continue;
+      let angles;
+      if (placed.length === 1) {
+        const back = Math.atan2(at[placed[0]].y - here.y, at[placed[0]].x - here.x);
+        const straight = order(i, placed[0]) === 3 || todo.some((j) => order(i, j) === 3) || (order(i, placed[0]) === 2 && todo.length === 1 && order(i, todo[0]) === 2);
+        const side = bend.get(i) ?? 1;
+        const steps = todo.length === 1 ? [straight ? 180 : 120 * side] : todo.length === 2 ? [120 * side, -120 * side] : todo.map((_, k) => (360 / (todo.length + 1)) * (k + 1));
+        angles = steps.map((s) => back + (s * Math.PI) / 180);
+        todo.forEach((j) => bend.set(j, -side));
+      } else if (!placed.length) angles = todo.map((_, k) => (todo.length === 2 ? (k ? Math.PI * (5 / 6) : Math.PI / 6) : -Math.PI / 6 + (2 * Math.PI * k) / todo.length));
+      else {
+        // Out of a ring: share the widest gap.
+        const taken = placed.map((j) => Math.atan2(at[j].y - here.y, at[j].x - here.x)).sort((a, b) => a - b);
+        const gaps = taken.map((a, k) => [(k + 1 < taken.length ? taken[k + 1] : taken[0] + 2 * Math.PI) - a, a]).sort((a, b) => b[0] - a[0]);
+        angles = todo.map((_, k) => gaps[0][1] + (gaps[0][0] * (k + 1)) / (todo.length + 1));
+      }
+      todo.forEach((j, k) => {
+        if (at[j]) return;
+        put(j, here.x + Math.cos(angles[k]), here.y + Math.sin(angles[k]));
+        const ring = rings.find((r) => r.includes(j) && !r.includes(i) && r.every((n) => n === j || !at[n]));
+        if (ring) {
+          const r = 0.5 / Math.sin(Math.PI / ring.length);
+          polygon(startingAt(ring, j), { x: at[j].x + Math.cos(angles[k]) * r, y: at[j].y + Math.sin(angles[k]) * r }, angles[k] + Math.PI, 1);
+        }
+        fuse();
+      });
+    }
+    // Push apart atoms that landed on each other, and pull in bonds that a bridged ring stretched.
+    for (let round = 0; round < 200; round += 1) {
+      for (let i = 0; i < at.length; i += 1) {
+        for (let j = i + 1; j < at.length; j += 1) {
+          const d = Math.hypot(at[j].x - at[i].x, at[j].y - at[i].y);
+          const push = next[i].includes(j) ? (1 - d) / 4 : Math.max(0, 0.75 - d) / 4;
+          if (Math.abs(push) < 1e-4) continue;
+          const angle = d > 1e-3 ? Math.atan2(at[j].y - at[i].y, at[j].x - at[i].x) : i + 1;
+          at[i].x -= Math.cos(angle) * push;
+          at[i].y -= Math.sin(angle) * push;
+          at[j].x += Math.cos(angle) * push;
+          at[j].y += Math.sin(angle) * push;
+        }
+      }
+    }
+    const [xs, ys] = [at.map((p) => p.x), at.map((p) => p.y)];
+    const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    const scale = Math.min(70, (width - 80) / (box.w || 1), (height - 80) / (box.h || 1));
+    mol.atoms.forEach((a, i) => {
+      a.x = Math.round(width / 2 + (at[i].x - box.x - box.w / 2) * scale);
+      a.y = Math.round(height / 2 + (at[i].y - box.y - box.h / 2) * scale);
+    });
+    return mol;
+  }
+
   const bondsOn = (mol, i) => mol.bonds.reduce((n, b) => n + (b[0] === i || b[1] === i ? b[2] : 0), 0);
 
   /** drawn: { atoms: [{ el, pairs }], bonds }. The atoms must be joined correctly and each carry its lone pairs. */
@@ -238,11 +406,18 @@
       const { el, pairs = 0 } = drawn.atoms[i];
       const left = OUTER[el] - bondsOn(drawn, i);
       if (left < 0 || left % 2) return { right: false, note: `The bonds on one ${el} do not add up.` };
-      if (pairs !== left / 2) return { right: false, note: `One ${el} has ${pairs} lone pairs and needs ${left / 2}.` };
+      if (pairs !== left / 2) return { right: false, note: `One ${el} has ${pairs} lone ${pairs === 1 ? 'pair' : 'pairs'} and needs ${left / 2}.` };
     }
     return { right: true };
   }
 
-  root.ChemistryLogic = { parseSmiles, withHydrogens, hydrogens, formulaOf, sameMolecule, explicit, gradeDots, toSmiles };
+  /** The dot structure itself: every hydrogen an atom, every atom with its lone pairs, placed for a drawing. */
+  function dotStructure(smiles, width, height) {
+    const mol = layout(explicit(parseSmiles(smiles)), width, height);
+    mol.atoms.forEach((a, i) => { a.pairs = Math.max(0, Math.floor((OUTER[a.el] - bondsOn(mol, i)) / 2)); });
+    return mol;
+  }
+
+  root.ChemistryLogic = { parseSmiles, withHydrogens, hydrogens, formulaOf, sameMolecule, explicit, gradeDots, toSmiles, layout, dotStructure };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ChemistryLogic;
 })(typeof window !== 'undefined' ? window : globalThis);

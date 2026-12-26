@@ -11,6 +11,7 @@
   let mounted = false;
   let customs = [];
   let editing = null; // index into customs, or -1 for new
+  let typed = null; // the form as last typed, so a refused save does not empty it
 
   const blankCustom = () => ({ id: '', label: '', highlight: 'plain', fileName: 'main.txt', compile: '', run: '', functionTemplate: '' });
 
@@ -38,7 +39,7 @@
         .map(([v, label]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(label)}</option>`)
         .join('');
     const form = editing === null ? '' : (() => {
-      const c = editing >= 0 ? customs[editing] : blankCustom();
+      const c = typed || (editing >= 0 ? customs[editing] : blankCustom());
       return `
         <div class="coderunner-custom-form" data-cr-form>
           <div class="coderunner-ed-row">
@@ -73,6 +74,7 @@
     if (res?.success) {
       customs = res.toolchains || next;
       editing = null;
+      typed = null;
       render(detected, 'Custom toolchains saved.');
     } else {
       render(detected, res?.message || 'Could not save the toolchain.');
@@ -83,11 +85,13 @@
     root.querySelector('[data-cr-detect]')?.addEventListener('click', () => detect(true));
     root.querySelector('[data-cr-new]')?.addEventListener('click', () => {
       editing = -1;
+      typed = null;
       render(detected);
     });
     root.querySelectorAll('[data-cr-edit]').forEach((b) =>
       b.addEventListener('click', () => {
         editing = Number(b.dataset.crEdit);
+        typed = null;
         render(detected);
       })
     );
@@ -96,12 +100,14 @@
     );
     root.querySelector('[data-cr-cancel]')?.addEventListener('click', () => {
       editing = null;
+      typed = null;
       render(detected);
     });
     root.querySelector('[data-cr-save]')?.addEventListener('click', () => {
       const form = root.querySelector('[data-cr-form]');
       const item = blankCustom();
       form.querySelectorAll('[data-k]').forEach((el) => (item[el.dataset.k] = el.value));
+      typed = item;
       const next = customs.slice();
       if (editing >= 0) next[editing] = item;
       else next.push(item);

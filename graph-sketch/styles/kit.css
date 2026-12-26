@@ -2,7 +2,11 @@
 .graph-sketch-q { display: flex; flex-direction: column; gap: 10px; }
 .graph-sketch-actions, .graph-sketch-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .graph-sketch-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.graph-sketch-board { display: flex; flex-direction: column; gap: 8px; }
+.graph-sketch-board[hidden] { display: none; }
+.graph-sketch-board table { align-self: flex-start; }
 .graph-sketch-board svg { display: block; width: 100%; height: auto; max-width: 720px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-input); touch-action: none; user-select: none; }
+.graph-sketch-solution svg { display: block; width: 100%; height: auto; max-width: 720px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-input); }
 .graph-sketch-q svg text, .graph-sketch-editor svg text { fill: var(--text-primary); font-family: var(--font-sans); }
 .graph-sketch-hint { margin: 0; font-size: 12px; color: var(--text-secondary); }
 .graph-sketch-good { margin: 0; color: var(--green); font-weight: 600; }

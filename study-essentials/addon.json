@@ -1,8 +1,8 @@
 {
   "id": "study-essentials",
   "name": "Study Essentials",
-  "version": "1.0.0",
-  "description": "Study Hub questions for any subject: connect a diagram and recall hidden labels.",
+  "version": "1.0.1",
+  "description": "Study Hub questions for any subject: connect a diagram, and recall hidden labels on a picture (image occlusion).",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",
   "logo": "logo.png",
@@ -51,7 +51,7 @@
     {
       "name": "labels",
       "label": "Hidden labels",
-      "description": "Boxes cover labels on a picture and the person types what is under each. Best made in the card editor, which needs no coordinates.",
+      "description": "Image occlusion: boxes cover labels on a picture and the person types what is under each. Best made in the card editor, which needs no coordinates.",
       "fields": {
         "image": {
           "type": "string",

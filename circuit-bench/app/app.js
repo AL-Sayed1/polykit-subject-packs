@@ -30,13 +30,17 @@ PolyKitAddons.register('circuit-bench', async (api) => {
     let picked = '';
     let erasing = false;
     const rowY = (i, n) => (H * (i + 1)) / (n + 1);
+    // Room for the longest name on each side.
+    const room = (names) => 34 + 8.5 * Math.min(14, Math.max(...names.map((n) => n.length)));
+    const inX = Math.max(64, room(card.inputs));
+    const outX = W - Math.max(60, room(card.outputs));
     const place = (node) => {
       const input = card.inputs.indexOf(node);
-      if (input >= 0) return { x: 50, y: rowY(input, card.inputs.length) };
+      if (input >= 0) return { x: inX - 14, y: rowY(input, card.inputs.length) };
       return gates.find((g) => g.id === node);
     };
     const pinAt = (to, pin) => {
-      if (to.startsWith('out:')) return { x: W - 60, y: rowY(card.outputs.indexOf(to.slice(4)), card.outputs.length) };
+      if (to.startsWith('out:')) return { x: outX, y: rowY(card.outputs.indexOf(to.slice(4)), card.outputs.length) };
       const g = gates.find((x) => x.id === to);
       return { x: g.x - 36, y: Circuit.GATES[g.type].pins === 1 ? g.y : g.y + (pin ? 11 : -11) };
     };
@@ -50,11 +54,11 @@ PolyKitAddons.register('circuit-bench', async (api) => {
       }).join('');
       const ins = card.inputs.map((n, i) => {
         const y = rowY(i, card.inputs.length);
-        return `<text x="18" y="${y + 5}" font-size="14">${esc(n)}</text>${dot({ x: 64, y }, `data-from="${esc(n)}"`, picked === n ? 'is-picked' : '')}`;
+        return `<text x="18" y="${y + 5}" font-size="14">${esc(n)}</text>${dot({ x: inX, y }, `data-from="${esc(n)}"`, picked === n ? 'is-picked' : '')}`;
       }).join('');
       const outs = card.outputs.map((n, i) => {
         const y = rowY(i, card.outputs.length);
-        return `${dot({ x: W - 60, y }, `data-to="out:${esc(n)}" data-pin="0"`, '')}<text x="${W - 42}" y="${y + 5}" font-size="14">${esc(n)}</text>`;
+        return `${dot({ x: outX, y }, `data-to="out:${esc(n)}" data-pin="0"`, '')}<text x="${outX + 18}" y="${y + 5}" font-size="14">${esc(n.length > 14 ? `${n.slice(0, 13)}…` : n)}</text>`;
       }).join('');
       const bodies = gates.map((g) => `<g data-gate="${g.id}"><rect x="${g.x - 30}" y="${g.y - 22}" width="60" height="44" rx="8" class="circuit-bench-gate" /><text x="${g.x}" y="${g.y + 4}" text-anchor="middle" font-size="12">${g.type}</text></g>
         ${Array.from({ length: Circuit.GATES[g.type].pins }, (_, pin) => dot(pinAt(g.id, pin), `data-to="${g.id}" data-pin="${pin}"`, '')).join('')}
@@ -83,10 +87,12 @@ PolyKitAddons.register('circuit-bench', async (api) => {
       if (!btn) return;
       if (btn.dataset.add) {
         if (gates.length >= 16) return;
-        const n = gates.length;
-        const id = `g${Math.max(0, ...gates.map((g) => Number(g.id.slice(1)))) + 1}`;
-        // Three to a row, far enough apart that no two gates’ dots touch.
-        gates.push({ id, type: btn.dataset.add, x: 200 + (n % 3) * 130, y: 70 + (Math.floor(n / 3) % 3) * 100 });
+        // An input can be called anything a word can, so a gate's id starts with a mark no input can have.
+        const id = `#${Math.max(0, ...gates.map((g) => Number(g.id.slice(1)))) + 1}`;
+        // The first free place, three to a row, far enough apart that no two gates’ dots touch.
+        const slots = Array.from({ length: 16 }, (_, n) => ({ x: 200 + (n % 3) * 130 + Math.floor(n / 9) * 24, y: 70 + (Math.floor(n / 3) % 3) * 100 + Math.floor(n / 9) * 24 }));
+        const free = slots.find((s) => !gates.some((g) => Math.abs(g.x - s.x) < 20 && Math.abs(g.y - s.y) < 20)) || slots[gates.length];
+        gates.push({ id, type: btn.dataset.add, ...free });
         erasing = false;
         changed();
       } else if (btn.hasAttribute('data-erase')) {

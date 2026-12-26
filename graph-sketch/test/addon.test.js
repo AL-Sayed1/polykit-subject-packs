@@ -64,3 +64,8 @@ test('Study Hub: typing an equation in Exam Mode', async () => {
     await h.close();
   }
 });
+
+test('an equation pasted with typographic signs is read', () => {
+  const Graph = require('../app/logic.js');
+  assert.equal(Graph.compile('y = 2·x² − 4')(3), 14);
+});

@@ -61,3 +61,41 @@ test('a drawn answer is written as SMILES that reads back as the same molecule',
   assert.equal(Chem.sameMolecule(Chem.withHydrogens(other), kekule), true, 'either drawing of benzene');
   assert.throws(() => Chem.toSmiles({ atoms: [{ el: 'C' }, { el: 'C' }], bonds: [] }), /one molecule/);
 });
+
+test('aromatic rings read back however they are written', () => {
+  assert.equal(Chem.formulaOf(Chem.parseSmiles('Cn1cnc2c1c(=O)n(C)c(=O)n2C')), 'C8H10N4O2', 'caffeine has C=O on its rings');
+  const drawn = (smiles) => Chem.withHydrogens(Chem.layout(Chem.parseSmiles(smiles), 640, 340));
+  assert.equal(Chem.sameMolecule(drawn('CC1=CC=C2C=CC=CC2=C1'), Chem.parseSmiles('CC1=CC2=CC=CC=C2C=C1')), true, 'both drawings of a joined pair of rings');
+});
+
+test('the answer can be drawn from its SMILES', () => {
+  for (const smiles of ['O', 'CCO', 'CC#N', 'c1ccsc1', 'CC(=O)Oc1ccccc1C(=O)O', 'C1CC2CCC1C2', 'CC(C)CCCC(C)C1CCC2C1(CCC3C2CC=C4C3(CCC(C4)O)C)C']) {
+    const target = Chem.parseSmiles(smiles);
+    const mol = Chem.layout(target, 640, 340);
+    assert.equal(Chem.sameMolecule(Chem.withHydrogens(mol), target), true, smiles);
+    assert.ok(mol.atoms.every((a) => a.x >= 20 && a.x <= 620 && a.y >= 20 && a.y <= 320), `${smiles} stays on the board`);
+    for (let i = 0; i < mol.atoms.length; i += 1) {
+      for (let j = 0; j < i; j += 1) assert.ok(Math.hypot(mol.atoms[i].x - mol.atoms[j].x, mol.atoms[i].y - mol.atoms[j].y) > 34, `${smiles}: two atoms overlap`);
+    }
+  }
+  for (const smiles of ['O', 'N', 'O=C=O', 'c1ccccc1']) assert.equal(Chem.gradeDots(smiles, Chem.dotStructure(smiles, 640, 340)).right, true, smiles);
+});
+
+test('Study Hub: a revealed answer is a drawing', async () => {
+  const h = await loadAddon(DIR, { quiet: true });
+  try {
+    for (const type of ['molecule', 'dots']) {
+      const q = h.app.question(type, { mode: 'practice', card: { prompt: 'Draw water', data: { smiles: 'O' } } });
+      h.app.fire(q.stage.querySelector('.chemistry-lab-reveal'), 'click');
+      assert.ok(q.stage.querySelector('.chemistry-lab-solution svg [data-atom]'), type);
+    }
+  } finally {
+    await h.close();
+  }
+});
+
+test('formulas are written the usual way', () => {
+  for (const [smiles, formula] of [['N', 'NH3'], ['O', 'H2O'], ['Cl', 'HCl'], ['O=S=O', 'SO2'], ['OS(=O)(=O)O', 'H2SO4'], ['P', 'PH3'], ['FN(F)F', 'NF3'], ['CCO', 'C2H6O']]) {
+    assert.equal(Chem.formulaOf(Chem.parseSmiles(smiles)), formula);
+  }
+});

@@ -1,7 +1,7 @@
 {
   "id": "circuit-bench",
   "name": "Circuit Bench",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Study Hub questions where you wire logic gates or build state machines, tested by how they behave.",
   "author": "AL-Sayed1",
   "homepage": "https://github.com/AL-Sayed1/polykit-subject-packs",

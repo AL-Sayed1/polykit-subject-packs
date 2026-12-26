@@ -7,7 +7,9 @@
 
   /** "x^2 - 4" -> (x) => number. + - * / ^, brackets, 2x, sin cos tan sqrt abs ln log exp, pi, e. */
   function compile(text) {
-    const source = String(text || '').replace(/^\s*(y|f\(x\))\s*=/i, '');
+    // Accept what a phone keyboard or a pasted equation has: − × · ÷ ² ³.
+    const source = String(text || '').replace(/^\s*(y|f\(x\))\s*=/i, '')
+      .replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3');
     const tokens = source.match(/\d*\.?\d+|[a-z]+|[-+*/^()]|\S/gi) || [];
     let i = 0;
     const peek = () => tokens[i];

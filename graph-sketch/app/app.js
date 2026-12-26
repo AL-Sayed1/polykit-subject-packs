@@ -36,9 +36,11 @@ PolyKitAddons.register('graph-sketch', async (api) => {
         const cls = Math.abs(n) < 1e-9 ? 'graph-sketch-axis' : 'graph-sketch-grid';
         const zeroY = Math.min(H - 4, Math.max(12, py(0)));
         const zeroX = Math.min(W - 24, Math.max(4, px(0)));
+        // No number where the frame would cut it.
+        const label = n !== 0 && (axis === 'x' ? px(n) > 12 && px(n) < W - 12 : py(n) > 14 && py(n) < H - 2);
         lines.push(axis === 'x'
-          ? `<line x1="${px(n)}" y1="0" x2="${px(n)}" y2="${H}" class="${cls}" />${n ? `<text x="${px(n)}" y="${zeroY + 12}" font-size="10" text-anchor="middle">${n}</text>` : ''}`
-          : `<line x1="0" y1="${py(n)}" x2="${W}" y2="${py(n)}" class="${cls}" />${n ? `<text x="${zeroX + 4}" y="${py(n) - 3}" font-size="10">${n}</text>` : ''}`);
+          ? `<line x1="${px(n)}" y1="0" x2="${px(n)}" y2="${H}" class="${cls}" />${label ? `<text x="${px(n)}" y="${zeroY + 12}" font-size="10" text-anchor="middle">${n}</text>` : ''}`
+          : `<line x1="0" y1="${py(n)}" x2="${W}" y2="${py(n)}" class="${cls}" />${label ? `<text x="${zeroX + 4}" y="${py(n) - 3}" font-size="10">${n}</text>` : ''}`);
       }
     }
     return { px, py, grid: lines.join('') };
@@ -64,6 +66,12 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     }
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The correct graph">${p.grid}<path d="${d}" class="graph-sketch-truth" /></svg>`;
   }
+
+  /** Only the curve of truePath, to lay over a grid that is already drawn. */
+  const curve = (data, expression, cls) => {
+    const svg = truePath({ ...data, expression });
+    return svg.slice(svg.indexOf('<path'), svg.lastIndexOf('</svg>')).replace('graph-sketch-truth', cls);
+  };
 
   const graphData = (draft) => {
     const data = { expression: String(draft.expression || '').trim() };
@@ -106,7 +114,7 @@ PolyKitAddons.register('graph-sketch', async (api) => {
     const canvas = board.querySelector('.graph-sketch-canvas');
     const redraw = () => {
       const all = current ? [...strokes, current] : strokes;
-      canvas.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your graph">${p.grid}${all.map((s) => `<path d="${pathOf(s, p)}" class="graph-sketch-line" />`).join('')}</svg>`;
+      canvas.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your graph">${p.grid}${readOnly ? curve(data, data.expression, 'graph-sketch-truth') : ''}${all.map((s) => `<path d="${pathOf(s, p)}" class="graph-sketch-line" />`).join('')}</svg>`;
     };
     redraw();
     if (readOnly) return;
@@ -122,6 +130,7 @@ PolyKitAddons.register('graph-sketch', async (api) => {
       onChange({ strokes });
     };
     canvas.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
       current = [point(e)];
       canvas.setPointerCapture?.(e.pointerId);
     });
@@ -157,13 +166,15 @@ PolyKitAddons.register('graph-sketch', async (api) => {
       const res = Graph.gradeSketch(data, answer.strokes);
       return { ...res, userText: res.right ? 'A matching sketch' : 'A sketch that does not match', correctText: `y = ${data.expression}` };
     },
-    solution: (data) => `<div>y = ${esc(data.expression)}</div>${truePath(data)}`,
+    // The answered board already has the right curve over the sketch.
+    solution: (data) => `<div>y = ${esc(data.expression)}, in green</div>`,
     print: (data) => ({
       blocks: [sheet(plane(Graph.windowOf(data)).grid)],
       answer: [{ kind: 'text', text: `y = ${data.expression}` }, Kit.drawing(truePath(data), PAPER)],
     }),
     editor: {
       initial: () => ({ expression: '', x_min: -5, x_max: 5, y_min: -5, y_max: 5 }),
+      preview: (data) => `<div>y = ${esc(data.expression)}</div>${truePath(data)}`,
       draw(host, draft) {
         Kit.field(host, draft, 'expression', 'Function of x', { placeholder: 'x^2 - 4', hint: 'Use + - * / ^, brackets, sqrt, sin, cos, ln, exp and pi.' });
         windowFields(host, draft);
@@ -180,10 +191,6 @@ PolyKitAddons.register('graph-sketch', async (api) => {
   // ---------------------------------------------------------------- match the curve
   const marksOf = (data) => Graph.marks(data);
   const dotsOn = (p, marks) => marks.map(([x, y]) => `<circle cx="${p.px(x)}" cy="${p.py(y)}" r="5" class="graph-sketch-mark" />`).join('');
-  const curve = (data, expression, cls) => {
-    const svg = truePath({ ...data, expression });
-    return svg.slice(svg.indexOf('<path'), svg.lastIndexOf('</svg>')).replace('graph-sketch-truth', cls);
-  };
 
   function drawMatch(board, { data, answer, readOnly, onChange }) {
     const p = plane(Graph.windowOf(data));

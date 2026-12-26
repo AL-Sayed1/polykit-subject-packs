@@ -33,8 +33,8 @@ test('Study Hub: wiring a NOT gate answers the question', async () => {
     const click = (selector) => h.app.fire(q.stage.querySelector(selector), 'click');
     click('[data-add="NOT"]');
     click('[data-from="A"]');
-    click('[data-to="g1"]');
-    click('[data-from="g1"]');
+    click('[data-to="#1"]');
+    click('[data-from="#1"]');
     click('[data-to="out:Q"]');
     assert.equal(q.grade().kind, 'correct');
   } finally {
@@ -55,4 +55,33 @@ test('a state machine is judged by the strings it accepts', () => {
   assert.match(Machine.grade({ ...data, max_states: 2 }, ends01).note, /at most 2/);
   assert.throws(() => Machine.read({ pattern: '(0|1' }), /Cannot read/);
   assert.throws(() => Machine.read({ pattern: '.*' }), /only the alphabet/);
+});
+
+test('Study Hub: an input may be called g1, and a gate put back takes the free place', async () => {
+  const h = await loadAddon(DIR, { quiet: true });
+  try {
+    const q = h.app.question('logic', { mode: 'exam', card: { prompt: 'Invert', data: { inputs: ['g1'], outputs: { Q: 'NOT g1' } } } });
+    const click = (selector) => h.app.fire(q.stage.querySelector(selector), 'click');
+    for (const step of ['[data-add="NOT"]', '[data-from="g1"]', '[data-to="#1"]', '[data-from="#1"]', '[data-to="out:Q"]']) click(step);
+    assert.equal(q.grade().kind, 'correct');
+    click('[data-add="AND"]');
+    click('[data-erase]');
+    click('[data-gate="#1"]');
+    click('[data-add="OR"]');
+    const places = JSON.parse(q.answer()).gates.map((g) => `${g.x},${g.y}`);
+    assert.equal(new Set(places).size, places.length);
+  } finally {
+    await h.close();
+  }
+});
+
+test('the answer to a state machine card is a machine that passes', () => {
+  const Machine = require('../app/machine-logic.js');
+  for (const [pattern, states] of [['(0|1)*01', 3], ['0*', 1], ['(0|1)(0|1)', 3], ['1(01)*', 2], ['((0|1)(0|1))*', 2]]) {
+    const machine = Machine.solve({ pattern });
+    assert.equal(Machine.grade({ pattern }, machine).right, true, pattern);
+    assert.equal(machine.states.length, states, pattern);
+  }
+  assert.equal(Machine.solve({ pattern: '0000000' }, 4), null, 'too large to draw');
+  assert.throws(() => Machine.read({ pattern: '00000000001' }), /at least one string/);
 });

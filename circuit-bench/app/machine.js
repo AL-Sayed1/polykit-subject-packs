@@ -7,6 +7,7 @@ window.CircuitBenchMachine = function registerMachine(api) {
   const W = 640;
   const H = 360;
   const R = 24;
+  const PAPER = '.circuit-bench-wire{fill:none;stroke:#111;stroke-width:2}.circuit-bench-head{fill:#111}.circuit-bench-hit{fill:none;stroke:none}.circuit-bench-state{fill:#fff;stroke:#111;stroke-width:2}.circuit-bench-accept{fill:none;stroke:#111;stroke-width:1.5}';
   // The first three make a triangle, so the arrows between them stay clear of each other.
   const SLOTS = [[140, 250], [320, 100], [500, 250], [320, 290], [140, 100], [500, 100], [320, 195], [580, 180]];
   const attempt = (fn) => {
@@ -71,6 +72,8 @@ window.CircuitBenchMachine = function registerMachine(api) {
     const redraw = () => {
       canvas.innerHTML = picture(machine, picked);
       board.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+      const add = board.querySelector('[data-add-state]');
+      if (add) add.disabled = machine.states.length >= Math.min(SLOTS.length, card.maxStates || SLOTS.length);
     };
     redraw();
     if (readOnly) return;
@@ -126,6 +129,11 @@ window.CircuitBenchMachine = function registerMachine(api) {
     });
   }
 
+  /** One right machine, drawn, or '' when it is too large to draw. */
+  const solved = (data) => {
+    const machine = Logic.solve(data, SLOTS.length);
+    return machine ? picture({ ...machine, states: machine.states.map((s, i) => ({ ...s, x: SLOTS[i][0], y: SLOTS[i][1] })) }, '') : '';
+  };
   const describe = (data) => `a machine for ${data.pattern} over ${data.alphabet || '01'}`;
 
   api.study.registerQuestionType({ name: 'machine', label: 'Build a state machine', ...Kit.type({
@@ -135,7 +143,7 @@ window.CircuitBenchMachine = function registerMachine(api) {
     draw: drawMachine,
     answered: (a) => Array.isArray(a.states) && a.states.length > 0,
     check: (data, a) => ({ ...Logic.grade(data, a), userText: `A machine with ${a.states.length} ${a.states.length === 1 ? 'state' : 'states'}`, correctText: describe(data) }),
-    solution: (data) => `<div>Any ${esc(describe(data).replace(/^a /, ''))}. It accepts ${esc(Logic.examples(data).yes.join(', '))} and so on.</div>`,
+    solution: (data) => `${solved(data)}<div>${solved(data) ? 'For example. ' : ''}Any ${esc(describe(data).replace(/^a /, ''))}. It accepts ${esc(Logic.examples(data).yes.join(', '))} and so on.</div>`,
     print(data) {
       const { yes, no } = Logic.examples(data);
       return {
@@ -143,7 +151,7 @@ window.CircuitBenchMachine = function registerMachine(api) {
           { kind: 'note', text: `Accept, for example: ${yes.join(', ')}. Reject, for example: ${no.join(', ')}. Mark the start state, and double-circle the accepting ones.` },
           Kit.space(),
         ],
-        answer: [{ kind: 'text', text: `Any ${describe(data).replace(/^a /, '')}.` }],
+        answer: [{ kind: 'text', text: `Any ${describe(data).replace(/^a /, '')}.` }, ...(solved(data) ? [Kit.drawing(solved(data), PAPER)] : [])],
       };
     },
     editor: {

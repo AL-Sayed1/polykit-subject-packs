@@ -41,3 +41,8 @@ test('Study Hub: each type is answered in Exam Mode', async () => {
     await h.close();
   }
 });
+
+test('a box may have a time or a ratio in its name', () => {
+  const Logic = require('../app/logic.js');
+  assert.deepEqual(Logic.parseLinks(['Mix 1:2 -> Wait until 10:30: slowly']), [['Mix 1:2', 'Wait until 10:30']]);
+});

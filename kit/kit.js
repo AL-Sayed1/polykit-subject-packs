@@ -62,6 +62,7 @@
         const solution = withSolution ? `<div class="__id__-solution"><strong>Answer</strong>${spec.solution(data)}</div>` : '';
         const explain = withSolution && q.card.explanation ? `<p>${esc(q.card.explanation)}</p>` : '';
         feedback.innerHTML = head + solution + explain;
+        if (withSolution && !q.isReview) feedback.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       };
 
       if (q.isReview) {
@@ -112,6 +113,8 @@
         if (done) return;
         finish();
         show(null, true);
+        // An untouched board says nothing next to a drawn answer.
+        board.hidden = !(current && spec.answered(current, data)) && Boolean(feedback.querySelector('.__id__-solution svg, .__id__-solution img'));
         q.helpers.revealPracticeCard?.(q.card, 3);
       });
       return true;

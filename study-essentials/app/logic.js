@@ -22,7 +22,8 @@
     for (const line of lines || []) {
       const parts = String(line).split(/->|→/);
       if (parts.length !== 2) throw new Error(`Write each arrow as "From -> To": ${line}`);
-      const [from, to] = [parts[0].trim(), parts[1].split(':')[0].trim()];
+      // A colon inside a number ("1:2", "10:30") belongs to the name.
+      const [from, to] = [parts[0].trim(), parts[1].split(/:(?!\d)/)[0].trim()];
       if (!from || !to || from === to) throw new Error(`An arrow needs two different boxes: ${line}`);
       if (!links.some((l) => l[0] === from && l[1] === to)) links.push([from, to]);
     }
