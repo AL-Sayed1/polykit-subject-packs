@@ -145,6 +145,13 @@
       ],
       "versions": [
         {
+          "version": "1.0.3",
+          "polykit": "4.0.0",
+          "url": "https://github.com/AL-Sayed1/polykit-subject-packs/releases/download/coderunner-v1.0.3/coderunner.pkaddon",
+          "sha256": "d13f85b13cc8789935581a4df8ca0541b0243aa65afe9c440561c5589fd900cd",
+          "size": 65026
+        },
+        {
           "version": "1.0.2",
           "polykit": "4.0.0",
           "url": "https://github.com/AL-Sayed1/polykit-subject-packs/releases/download/coderunner-v1.0.2/coderunner.pkaddon",
