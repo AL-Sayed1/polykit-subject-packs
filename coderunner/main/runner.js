@@ -312,6 +312,8 @@ class CodeRunnerService {
       const input = prep.stdinSource !== null ? `${prep.stdinSource}\n${stdin || ''}` : stdin;
       const r = await this.exec(prep.runArgv, { cwd: workDir, env: prep.env, stdin: input, timeoutMs, runState });
       r.stderr = r.stderr.split(workDir + path.sep).join('').split(workDir).join('.');
+      // Stopped by an error, whatever it printed before. A bare exit code is no error: void main() leaves one by chance.
+      r.crashed = r.exitCode < 0 || r.exitCode > 0xffff || (r.exitCode !== 0 && Boolean(r.stderr.trim()));
       if (r.exitCode !== 0 && !r.timedOut && !r.stderr.trim()) {
         r.stderr = r.exitCode > 0xffff ? `Program crashed (exit code 0x${r.exitCode.toString(16).toUpperCase()}).` : `Program exited with code ${r.exitCode}.`;
       }
@@ -391,7 +393,7 @@ class CodeRunnerService {
         const src = programs.single !== undefined ? programs.single : programs.perTest[i];
         const r = await this.runProgram({ spec, custom, resolved, source: src, stdin: tests[i].stdin || '', workDir: newDir(), timeoutMs, runState });
         if (r.compileError !== undefined) return this.finish({ status: 'compile_error', compileOutput: r.compileError, tests });
-        outputs[i] = { stdout: r.stdout, stderr: r.stderr + (r.truncated ? '\n[output limit reached]' : ''), exitCode: r.exitCode, timedOut: r.timedOut };
+        outputs[i] = { stdout: r.stdout, stderr: r.stderr + (r.truncated ? '\n[output limit reached]' : ''), exitCode: r.exitCode, timedOut: r.timedOut, crashed: r.crashed };
       }
       if (runState.cancelled) return this.finish({ status: 'cancelled', tests, outputs });
       return this.finish({ status: 'ok', tests, outputs, compareMode });
@@ -403,7 +405,7 @@ class CodeRunnerService {
   finish({ status, tests, outputs = [], compileOutput = '', compareMode = 'trim' }) {
     const results = tests.map((t, i) => {
       const o = outputs[i];
-      const passed = Boolean(o && !o.timedOut && compareOutput(t.expected, o.stdout, compareMode));
+      const passed = Boolean(o && !o.timedOut && !o.crashed && compareOutput(t.expected, o.stdout, compareMode));
       const base = { id: t.id || `t${i + 1}`, passed, hidden: Boolean(t.hidden), timedOut: Boolean(o && o.timedOut), exitCode: o ? o.exitCode : null };
       if (t.hidden) return base; // never reveal hidden test data
       return { ...base, code: t.code || '', stdin: t.stdin || '', expected: String(t.expected ?? ''), got: o ? o.stdout : '', stderr: o ? String(o.stderr || '').slice(0, 8000) : '' };

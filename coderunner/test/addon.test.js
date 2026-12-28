@@ -47,6 +47,14 @@ test('the runner checks output, hides hidden tests and cleans up', async () => {
   assert.equal(fs.existsSync(left) ? fs.readdirSync(left).length : 0, 0);
 });
 
+test('a program that stops with an error does not pass, whatever it printed', async () => {
+  const runner = new CodeRunnerService({ dataDir: tmp(), electron: false });
+  const passed = async (source, testCases) => (await runner.runTests({ language: 'nodejs', source, testCases })).results.map((r) => r.passed);
+  assert.deepEqual(await passed('const f = () => 1;', [{ code: 'if (f() !== 2) throw new Error("wrong")', expected: '' }, { code: 'console.log(f())', expected: '1' }]), [false, true]);
+  assert.deepEqual(await passed('console.log("ok"); process.kill(process.pid, "SIGKILL");', [{ expected: 'ok' }]), [false]);
+  assert.deepEqual(await passed('console.log("ok"); process.exitCode = 3;', [{ expected: 'ok' }]), [true], 'as void main() in C does');
+});
+
 test('custom toolchains take no shell syntax; install commands fit the system', () => {
   assert.deepEqual(splitCommand('fpc "my file" -o{exe}'), ['fpc', 'my file', '-o{exe}']);
   assert.equal(validateCustomToolchains([{ id: 'x', fileName: 'a.x', run: 'x {file} | sh' }]).ok, false);
