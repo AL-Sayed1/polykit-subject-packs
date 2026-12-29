@@ -13,7 +13,7 @@ Six addons for [PolyKit](https://github.com/AL-Sayed1/polykit) that add new kind
 
 ## Install
 
-In PolyKit, open **Settings > Addons > Browse Addons** and press **Install** on a pack. Or download its `.pkaddon` file from the [website](https://al-sayed1.github.io/polykit/addons.html) and choose it under **Settings > Addons**. Restart PolyKit when asked.
+In PolyKit, open the Addon Store from **Settings > Addons** and press **Get** on a pack. Or download its `.pkaddon` file from the [website](https://al-sayed1.github.io/polykit/addons.html) and double-click it.
 
 Add cards in any Study Hub deck with **Add Card**, or ask an AI assistant connected to PolyKit to write them.
 
