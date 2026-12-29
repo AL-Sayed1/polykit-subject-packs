@@ -1,5 +1,5 @@
 /* Shared by every pack (edit kit/kit.css, then run `node tools/build.js`). */
-.graph-sketch-q { display: flex; flex-direction: column; gap: 10px; }
+.graph-sketch-q { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; margin-inline: auto; }
 .graph-sketch-actions, .graph-sketch-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .graph-sketch-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .graph-sketch-board { display: flex; flex-direction: column; gap: 8px; }

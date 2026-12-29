@@ -1,5 +1,5 @@
 /* Shared by every pack (edit kit/kit.css, then run `node tools/build.js`). */
-.__id__-q { display: flex; flex-direction: column; gap: 10px; }
+.__id__-q { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; margin-inline: auto; }
 .__id__-actions, .__id__-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .__id__-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .__id__-board { display: flex; flex-direction: column; gap: 8px; }

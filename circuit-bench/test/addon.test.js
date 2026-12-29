@@ -85,3 +85,25 @@ test('the answer to a state machine card is a machine that passes', () => {
   assert.equal(Machine.solve({ pattern: '0000000' }, 4), null, 'too large to draw');
   assert.throws(() => Machine.read({ pattern: '00000000001' }), /at least one string/);
 });
+
+test('the answer is drawn with the gates the card allows, and it is a right answer', () => {
+  const cards = [
+    halfAdder,
+    { inputs: ['A', 'B', 'Cin'], outputs: { Sum: 'A XOR B XOR Cin', Cout: '(A AND B) OR (Cin AND (A XOR B))' } },
+    { inputs: ['A', 'B'], outputs: { Q: 'A XOR B' }, allowed: ['NAND'] },
+    { inputs: ['A', 'B'], outputs: { Q: 'A AND B' }, allowed: ['NOR'] },
+    { inputs: ['A', 'B'], outputs: { Q: 'NOT (A AND B)' }, allowed: ['OR', 'NOT'] },
+    { inputs: ['A', 'B'], outputs: { Q: 'A', R: 'NOT B' } },
+  ];
+  for (const card of cards) {
+    const circuit = Circuit.solve(card);
+    assert.equal(Circuit.grade(card, circuit).right, true, JSON.stringify(card));
+    for (const g of circuit.gates) {
+      assert.ok(g.x > 60 && g.x < circuit.width - 60 && g.y >= 22 && g.y <= circuit.height - 22, 'inside the picture');
+      assert.ok(!circuit.gates.some((o) => o !== g && Math.abs(o.x - g.x) < 74 && Math.abs(o.y - g.y) < 50), 'gates do not touch');
+    }
+  }
+  assert.equal(Circuit.solve(cards[1]).gates.length, 5, 'A XOR B is built once');
+  assert.equal(Circuit.solve({ inputs: ['A', 'B'], outputs: { Q: 'A AND B' }, allowed: ['XOR'] }), null);
+  assert.equal(Circuit.solve({ inputs: ['A', 'B'], outputs: { Q: 'A XOR B' }, allowed: ['NAND'], max_gates: 3 }), null);
+});

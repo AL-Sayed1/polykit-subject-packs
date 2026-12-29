@@ -1,0 +1,1 @@
+- Questions sit in the middle of the card, at a width that is easy to read, also in a wide window.

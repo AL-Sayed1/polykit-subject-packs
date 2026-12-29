@@ -1,0 +1,2 @@
+- Diagrams are laid out so that their arrows cross as little as possible.
+- Questions sit in the middle of the card, at a width that is easy to read, also in a wide window.

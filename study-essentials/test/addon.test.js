@@ -46,3 +46,15 @@ test('a box may have a time or a ratio in its name', () => {
   const Logic = require('../app/logic.js');
   assert.deepEqual(Logic.parseLinks(['Mix 1:2 -> Wait until 10:30: slowly']), [['Mix 1:2', 'Wait until 10:30']]);
 });
+
+test('the answer to a diagram keeps its arrows off each other', () => {
+  const crossings = (order, links) => {
+    const ends = links.map((l) => l.map((x) => order.indexOf(x)).sort((a, b) => a - b));
+    return ends.flatMap(([a, b], i) => ends.slice(i + 1).filter(([c, d]) => (a < c && c < b && b < d) || (c < a && a < d && d < b))).length;
+  };
+  const order = (links, extra) => Logic.untangled(Logic.nodesOf({ links, extra }), Logic.parseLinks(links));
+  assert.deepEqual(order(['Rain -> River', 'River -> Sea', 'Sea -> Cloud']), ['Rain', 'River', 'Sea', 'Cloud']);
+  const tangled = ['A -> D', 'B -> E', 'C -> F', 'D -> B', 'E -> C'];
+  assert.equal(crossings(order(tangled, ['Z']), Logic.parseLinks(tangled)), 0);
+  assert.equal(order(tangled, ['Z']).length, 7);
+});

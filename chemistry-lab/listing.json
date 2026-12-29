@@ -1,4 +1,21 @@
 {
   "category": "Question types",
-  "summary": "Draw molecules and electron dot structures, checked by the rules of chemistry."
+  "tags": [
+    "Chemistry",
+    "Drawing"
+  ],
+  "summary": "Draw the molecule instead of picking it from a list.",
+  "description": [
+    "Draw molecules and electron dot structures by hand. PolyKit checks atoms, bonds and charges, so any correct drawing counts, however you turn it."
+  ],
+  "pictures": [
+    {
+      "file": "store/1.webp",
+      "caption": "Draw a molecule, checked atom by atom"
+    },
+    {
+      "file": "store/2.webp",
+      "caption": "Electron dots, checked by the rules"
+    }
+  ]
 }

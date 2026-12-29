@@ -1,4 +1,18 @@
 {
   "category": "Question types",
-  "summary": "Programming questions, checked by running your code on your computer. Quizzes pulled from Moodle keep their CodeRunner questions."
+  "tags": [
+    "Computer science",
+    "Coding"
+  ],
+  "summary": "Write real code, and see it pass its tests.",
+  "description": [
+    "Programming questions that run your code on your own computer and check it against tests. CodeRunner quizzes pulled from Moodle keep working.",
+    "You need the language itself installed, such as Python 3."
+  ],
+  "pictures": [
+    {
+      "file": "store/1.webp",
+      "caption": "Your code runs against its tests"
+    }
+  ]
 }

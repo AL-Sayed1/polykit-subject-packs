@@ -1,5 +1,5 @@
 /* Shared by every pack (edit kit/kit.css, then run `node tools/build.js`). */
-.circuit-bench-q { display: flex; flex-direction: column; gap: 10px; }
+.circuit-bench-q { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; margin-inline: auto; }
 .circuit-bench-actions, .circuit-bench-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .circuit-bench-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .circuit-bench-board { display: flex; flex-direction: column; gap: 8px; }

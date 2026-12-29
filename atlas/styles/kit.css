@@ -1,5 +1,5 @@
 /* Shared by every pack (edit kit/kit.css, then run `node tools/build.js`). */
-.atlas-q { display: flex; flex-direction: column; gap: 10px; }
+.atlas-q { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; margin-inline: auto; }
 .atlas-actions, .atlas-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .atlas-tools .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .atlas-board { display: flex; flex-direction: column; gap: 8px; }

@@ -1,4 +1,26 @@
 {
   "category": "Question types",
-  "summary": "Sketch a function, match a curve with an equation, or draw the forces on an object."
+  "tags": [
+    "Maths",
+    "Physics",
+    "Drawing"
+  ],
+  "summary": "Sketch curves, match equations and draw forces.",
+  "description": [
+    "For the questions a multiple choice can’t ask: sketch the function, type the equation of a curve, or draw every force on a block."
+  ],
+  "pictures": [
+    {
+      "file": "store/1.webp",
+      "caption": "Sketch the curve of a function"
+    },
+    {
+      "file": "store/2.webp",
+      "caption": "Draw the forces on an object"
+    },
+    {
+      "file": "store/3.webp",
+      "caption": "Match a curve with its equation"
+    }
+  ]
 }

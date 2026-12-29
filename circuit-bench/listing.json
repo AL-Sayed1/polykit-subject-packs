@@ -1,4 +1,18 @@
 {
   "category": "Question types",
-  "summary": "Wire logic gates or build state machines, tested by how they behave."
+  "tags": [
+    "Computer science",
+    "Engineering",
+    "Drawing"
+  ],
+  "summary": "Wire gates and build state machines, tested by how they behave.",
+  "description": [
+    "Build a circuit that matches a truth table, or a machine that accepts the right strings. PolyKit runs what you built, so there is more than one right answer."
+  ],
+  "pictures": [
+    {
+      "file": "store/1.webp",
+      "caption": "Build a machine, and PolyKit runs it"
+    }
+  ]
 }

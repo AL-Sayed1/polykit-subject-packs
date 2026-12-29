@@ -1,0 +1,2 @@
+- The answer to a circuit question is drawn as a circuit, with its gates and wires, instead of written as an expression. In print too.
+- Questions sit in the middle of the card, at a width that is easy to read, also in a wide window.

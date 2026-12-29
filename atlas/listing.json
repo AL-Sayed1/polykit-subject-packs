@@ -1,4 +1,23 @@
 {
   "category": "Question types",
-  "summary": "Map questions: pin a place or find a country."
+  "tags": [
+    "Geography",
+    "Maps",
+    "Languages"
+  ],
+  "summary": "Pin a city. Find a country. Learn the map by touching it.",
+  "description": [
+    "Two new kinds of card for anything with a place in it: drop a pin where the city is, or click the country on a blank map.",
+    "After you answer, the right place is marked on the same map as yours, so you see how far off you were."
+  ],
+  "pictures": [
+    {
+      "file": "store/1.webp",
+      "caption": "Pin a place, and see how close you were"
+    },
+    {
+      "file": "store/2.webp",
+      "caption": "Find a country on a blank map"
+    }
+  ]
 }

@@ -132,16 +132,17 @@ PolyKitAddons.register('study-essentials', async (api) => {
     answered: (a) => Array.isArray(a.links) && a.links.length > 0,
     check: (data, a) => ({ ...Logic.gradeLinks(data, a.links), userText: arrowsText(a.links), correctText: arrowsText(Logic.parseLinks(data.links)) }),
     solution(data) {
-      const nodes = Logic.nodesOf(data);
-      return `${diagram(nodes, ring(nodes.length), Logic.parseLinks(data.links), -1, 'right')}<div>${esc(arrowsText(Logic.parseLinks(data.links)))}</div>`;
+      const links = Logic.parseLinks(data.links);
+      const nodes = Logic.untangled(Logic.nodesOf(data), links);
+      return `${diagram(nodes, ring(nodes.length), links, -1, 'right')}<div>${esc(arrowsText(links))}</div>`;
     },
     print(data) {
       const nodes = Logic.nodesOf(data);
       const links = Logic.parseLinks(data.links);
-      const sheet = (arrows) => Kit.drawing(diagram(nodes, ring(nodes.length), arrows, -1), PAPER);
+      const sheet = (boxes, arrows) => Kit.drawing(diagram(boxes, ring(boxes.length), arrows, -1), PAPER);
       return {
-        blocks: [{ kind: 'note', text: 'Draw the arrows.' }, sheet([])],
-        answer: [{ kind: 'text', text: arrowsText(links) }, sheet(links)],
+        blocks: [{ kind: 'note', text: 'Draw the arrows.' }, sheet(nodes, [])],
+        answer: [{ kind: 'text', text: arrowsText(links) }, sheet(Logic.untangled(nodes, links), links)],
       };
     },
     editor: {

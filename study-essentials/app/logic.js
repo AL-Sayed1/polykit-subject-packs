@@ -47,6 +47,56 @@
     return { right, note: right ? '' : `${found} of ${want.length} arrows right${wrong ? `, ${wrong} that should not be there` : ''}` };
   }
 
+  /**
+   * The boxes in the order round a ring that keeps its arrows clear of each other: fewest crossings, then the shortest
+   * way round. Starts with a box that no arrow points to.
+   */
+  function untangled(nodes, links) {
+    const n = nodes.length;
+    const cost = (order) => {
+      const at = new Map(order.map((name, i) => [name, i]));
+      const ends = links.map(([a, b]) => [at.get(a), at.get(b)].sort((x, y) => x - y));
+      let sum = 0;
+      ends.forEach(([a, b], i) => {
+        sum += Math.min(b - a, n - (b - a));
+        for (const [c, d] of ends.slice(i + 1)) {
+          if ((a < c && c < b && b < d) || (c < a && a < d && d < b)) sum += 100;
+        }
+      });
+      // Of two mirrored rings, the one that is read clockwise.
+      return sum + links.filter(([a, b]) => (at.get(b) - at.get(a) + n) % n > n / 2).length / 100;
+    };
+    // Follow the arrows for a first order, then swap or move boxes for as long as that helps.
+    const order = [];
+    const visit = (name) => {
+      if (order.includes(name)) return;
+      order.push(name);
+      for (const [a, b] of links) if (a === name) visit(b);
+    };
+    const pointedTo = new Set(links.map((l) => l[1]));
+    [...links.map((l) => l[0]).filter((name) => !pointedTo.has(name)), ...links.map((l) => l[0]), ...nodes].forEach(visit);
+    let best = order;
+    for (let better = true; better;) {
+      better = false;
+      for (let i = 0; i < n; i += 1) {
+        for (let k = 0; k < n; k += 1) {
+          const swapped = [...best];
+          [swapped[i], swapped[k]] = [swapped[k], swapped[i]];
+          const moved = best.filter((_, x) => x !== i);
+          moved.splice(k, 0, best[i]);
+          for (const next of [swapped, moved]) {
+            if (cost(next) < cost(best) - 1e-9) {
+              best = next;
+              better = true;
+            }
+          }
+        }
+      }
+    }
+    const first = Math.max(0, best.findIndex((name) => !pointedTo.has(name) && links.some((l) => l[0] === name)));
+    return [...best.slice(first), ...best.slice(0, first)];
+  }
+
   // ---------------------------------------------------------------- hidden labels
   const IMAGE_RE = /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/;
   function boxesOf(data) {
@@ -65,6 +115,6 @@
     return { right: found === each.length, note: `${found} of ${each.length} labels right` };
   }
 
-  root.EssentialsLogic = { matches, shown, parseLinks, nodesOf, gradeLinks, boxesOf, gradeLabels };
+  root.EssentialsLogic = { matches, shown, parseLinks, nodesOf, gradeLinks, untangled, boxesOf, gradeLabels };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.EssentialsLogic;
 })(typeof window !== 'undefined' ? window : globalThis);

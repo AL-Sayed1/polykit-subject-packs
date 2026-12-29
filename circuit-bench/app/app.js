@@ -23,48 +23,54 @@ PolyKitAddons.register('circuit-bench', async (api) => {
     return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
 
+  /** Where everything stands on the bench: inputs and outputs down the sides, with room for the longest name. */
+  function bench(card) {
+    const side = (names, x) => Object.fromEntries(names.map((n, i) => [n, { x, y: (H * (i + 1)) / (names.length + 1) }]));
+    const room = (names) => 34 + 8.5 * Math.min(14, Math.max(...names.map((n) => n.length)));
+    return { width: W, height: H, inputs: side(card.inputs, Math.max(64, room(card.inputs))), outputs: side(card.outputs, W - Math.max(60, room(card.outputs))) };
+  }
+
+  /** A circuit with its places ({ width, height, inputs, outputs, gates, wires }, as Circuit.solve gives it). */
+  function circuitSvg({ width, height, inputs, outputs, gates, wires }, picked = '') {
+    const pinAt = (to, pin) => {
+      if (to.startsWith('out:')) return outputs[to.slice(4)];
+      const g = gates.find((x) => x.id === to);
+      return { x: g.x - 36, y: Circuit.GATES[g.type].pins === 1 ? g.y : g.y + (pin ? 11 : -11) };
+    };
+    const leaves = (from) => {
+      const g = gates.find((x) => x.id === from);
+      return g ? { x: g.x + 36, y: g.y } : inputs[from];
+    };
+    const dot = (p, attrs, cls) => `<circle cx="${p.x}" cy="${p.y}" r="7" class="circuit-bench-pin ${cls}" ${attrs} />`;
+    const wired = wires.map((w, k) => {
+      // A wire that passes a column of gates runs level across it.
+      const stops = [leaves(w.from), ...(w.via || []).flatMap((p) => [{ x: p.x - 30, y: p.y }, { x: p.x + 30, y: p.y, level: true }]), pinAt(w.to, w.pin)];
+      const path = stops.slice(1).map((to, i) => {
+        const from = stops[i];
+        const bend = Math.max(18, Math.min(50, Math.abs(to.x - from.x) / 2));
+        return to.level ? `L${to.x} ${to.y}` : `C${from.x + bend} ${from.y} ${to.x - bend} ${to.y} ${to.x} ${to.y}`;
+      }).join(' ');
+      return `<path d="M${stops[0].x} ${stops[0].y} ${path}" class="circuit-bench-wire" data-wire="${k}" />`;
+    }).join('');
+    const ins = Object.entries(inputs).map(([n, p]) => `<text x="18" y="${p.y + 5}" font-size="14">${esc(n)}</text>${dot(p, `data-from="${esc(n)}"`, picked === n ? 'is-picked' : '')}`).join('');
+    const outs = Object.entries(outputs).map(([n, p]) => `${dot(p, `data-to="out:${esc(n)}" data-pin="0"`, '')}<text x="${p.x + 18}" y="${p.y + 5}" font-size="14">${esc(n.length > 14 ? `${n.slice(0, 13)}…` : n)}</text>`).join('');
+    const bodies = gates.map((g) => `<g data-gate="${g.id}"><rect x="${g.x - 30}" y="${g.y - 22}" width="60" height="44" rx="8" class="circuit-bench-gate" /><text x="${g.x}" y="${g.y + 4}" text-anchor="middle" font-size="12">${g.type}</text></g>
+        ${Array.from({ length: Circuit.GATES[g.type].pins }, (_, pin) => dot(pinAt(g.id, pin), `data-to="${g.id}" data-pin="${pin}"`, '')).join('')}
+        ${dot({ x: g.x + 36, y: g.y }, `data-from="${g.id}"`, picked === g.id ? 'is-picked' : '')}`).join('');
+    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Logic circuit">${wired}${ins}${outs}${bodies}</svg>`;
+  }
+
+  // Printed decks show it as a picture, so its look goes with it.
+  const PAPER = '.circuit-bench-gate,.circuit-bench-pin{fill:#fff;stroke:#444;stroke-width:2}.circuit-bench-wire{fill:none;stroke:#15803d;stroke-width:3}';
+
   function drawBench(board, { data, answer, readOnly, onChange }) {
     const card = Circuit.read(data);
+    const places = bench(card);
     let gates = (answer?.gates || []).map((g) => ({ ...g }));
     let wires = (answer?.wires || []).map((w) => ({ ...w }));
     let picked = '';
     let erasing = false;
-    const rowY = (i, n) => (H * (i + 1)) / (n + 1);
-    // Room for the longest name on each side.
-    const room = (names) => 34 + 8.5 * Math.min(14, Math.max(...names.map((n) => n.length)));
-    const inX = Math.max(64, room(card.inputs));
-    const outX = W - Math.max(60, room(card.outputs));
-    const place = (node) => {
-      const input = card.inputs.indexOf(node);
-      if (input >= 0) return { x: inX - 14, y: rowY(input, card.inputs.length) };
-      return gates.find((g) => g.id === node);
-    };
-    const pinAt = (to, pin) => {
-      if (to.startsWith('out:')) return { x: outX, y: rowY(card.outputs.indexOf(to.slice(4)), card.outputs.length) };
-      const g = gates.find((x) => x.id === to);
-      return { x: g.x - 36, y: Circuit.GATES[g.type].pins === 1 ? g.y : g.y + (pin ? 11 : -11) };
-    };
-    const svg = () => {
-      const dot = (p, attrs, cls) => `<circle cx="${p.x}" cy="${p.y}" r="7" class="circuit-bench-pin ${cls}" ${attrs} />`;
-      const wired = wires.map((w, k) => {
-        const a = place(w.from);
-        const from = { x: a.x + (card.inputs.includes(w.from) ? 14 : 36), y: a.y };
-        const to = pinAt(w.to, w.pin);
-        return `<path d="M${from.x} ${from.y} C${from.x + 50} ${from.y} ${to.x - 50} ${to.y} ${to.x} ${to.y}" class="circuit-bench-wire" data-wire="${k}" />`;
-      }).join('');
-      const ins = card.inputs.map((n, i) => {
-        const y = rowY(i, card.inputs.length);
-        return `<text x="18" y="${y + 5}" font-size="14">${esc(n)}</text>${dot({ x: inX, y }, `data-from="${esc(n)}"`, picked === n ? 'is-picked' : '')}`;
-      }).join('');
-      const outs = card.outputs.map((n, i) => {
-        const y = rowY(i, card.outputs.length);
-        return `${dot({ x: outX, y }, `data-to="out:${esc(n)}" data-pin="0"`, '')}<text x="${outX + 18}" y="${y + 5}" font-size="14">${esc(n.length > 14 ? `${n.slice(0, 13)}…` : n)}</text>`;
-      }).join('');
-      const bodies = gates.map((g) => `<g data-gate="${g.id}"><rect x="${g.x - 30}" y="${g.y - 22}" width="60" height="44" rx="8" class="circuit-bench-gate" /><text x="${g.x}" y="${g.y + 4}" text-anchor="middle" font-size="12">${g.type}</text></g>
-        ${Array.from({ length: Circuit.GATES[g.type].pins }, (_, pin) => dot(pinAt(g.id, pin), `data-to="${g.id}" data-pin="${pin}"`, '')).join('')}
-        ${dot({ x: g.x + 36, y: g.y }, `data-from="${g.id}"`, picked === g.id ? 'is-picked' : '')}`).join('');
-      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Logic circuit">${wired}${ins}${outs}${bodies}</svg>`;
-    };
+    const svg = () => circuitSvg({ ...places, gates, wires }, picked);
 
     const tools = readOnly ? '' : `<div class="circuit-bench-tools">${card.allowed.map((t) => `<button type="button" class="btn btn-sm" data-add="${t}">+ ${t}</button>`).join('')}
       <button type="button" class="btn btn-sm" data-erase aria-pressed="false">Erase</button><button type="button" class="btn btn-ghost btn-sm" data-clear>Clear</button></div>
@@ -168,9 +174,13 @@ PolyKitAddons.register('circuit-bench', async (api) => {
       const res = Circuit.grade(data, answer);
       return { ...res, userText: `A circuit with ${answer.gates.length} ${answer.gates.length === 1 ? 'gate' : 'gates'}`, correctText: describe(data) };
     },
-    solution: (data) => `<div>${esc(describe(data))}</div>`,
+    solution(data) {
+      const circuit = Circuit.solve(data);
+      return `${circuit ? `<div class="circuit-bench-answer">${circuitSvg(circuit)}</div>` : ''}<div>${esc(describe(data))}</div>`;
+    },
     print(data) {
       const card = Circuit.read(data);
+      const circuit = Circuit.solve(data);
       const table = [[...card.inputs, ...card.outputs], ...Circuit.rows(card.inputs).map((row) => [...card.inputs.map((n) => String(+row[n])), ...card.outputs.map((o) => String(+card.wanted[o](row)))])];
       return {
         blocks: [
@@ -178,7 +188,7 @@ PolyKitAddons.register('circuit-bench', async (api) => {
           { kind: 'note', text: `Draw a circuit for this table using ${card.allowed.join(', ')}${card.maxGates ? `, at most ${card.maxGates} gates` : ''}.` },
           Kit.space(),
         ],
-        answer: [{ kind: 'text', text: describe(data) }],
+        answer: [{ kind: 'text', text: describe(data) }, ...(circuit ? [Kit.drawing(circuitSvg(circuit), PAPER)] : [])],
       };
     },
     editor: {

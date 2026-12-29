@@ -1,4 +1,22 @@
 {
   "category": "Question types",
-  "summary": "Connect a diagram with arrows, and recall the labels hidden on a picture (image occlusion)."
+  "tags": [
+    "Biology",
+    "Medicine",
+    "Drawing"
+  ],
+  "summary": "Hide the labels on a picture, or connect a diagram.",
+  "description": [
+    "Two kinds of card that help in any subject: cover the labels on a picture and recall them one by one, or draw the arrows between the steps of a process."
+  ],
+  "pictures": [
+    {
+      "file": "store/1.webp",
+      "caption": "Connect the steps of a process"
+    },
+    {
+      "file": "store/2.webp",
+      "caption": "Hide labels, then recall them"
+    }
+  ]
 }
