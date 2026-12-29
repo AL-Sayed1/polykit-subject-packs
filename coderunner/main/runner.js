@@ -145,13 +145,19 @@ class CodeRunnerService {
     return { available: c.ok && r.ok, command: (tc.compile ? c.file : r.file) || '', compileFile: c.file, runFile: r.file };
   }
 
+  /** The person's own languages. One that replaces a built-in language, set up on another computer and not found on this one, steps aside. */
+  customsHere(customToolchains) {
+    const customs = TC.validateCustomToolchains(customToolchains).toolchains || [];
+    return customs.filter((c) => !LANGUAGE_SPECS[c.id] || this.resolveCustom(c).available);
+  }
+
   toolchainInfo(languageId, label, available = false) {
     return { languageId, label, available, hint: installHint(languageId, { platform: this.platform, label }) };
   }
 
   async detect({ customToolchains = [], refresh = false } = {}) {
     if (refresh || this.searchPath === null) await this.refreshPath();
-    const customs = TC.validateCustomToolchains(customToolchains).toolchains || [];
+    const customs = this.customsHere(customToolchains);
     const customIds = new Set(customs.map((c) => c.id));
     const languages = [];
     const builtins = L.LANGUAGES.filter((l) => !customIds.has(l.id));
@@ -350,12 +356,12 @@ class CodeRunnerService {
     const answer = String(source ?? '');
     if (answer.length > MAX_SOURCE_CHARS) return { status: 'error', message: `Code is too long (max ${MAX_SOURCE_CHARS / 1024} KB).`, results: [], passCount: 0, total: 0 };
     const languageId = L.normalizeLanguageId(language);
-    const customs = TC.validateCustomToolchains(customToolchains).toolchains || [];
+    if (this.searchPath === null) await this.refreshPath();
+    const customs = this.customsHere(customToolchains);
     const custom = customs.find((c) => c.id === languageId) || null;
     const spec = custom ? null : LANGUAGE_SPECS[languageId] || null;
     const label = custom ? custom.label : L.languageLabel(languageId || language);
     if (!custom && !spec) return { status: 'unsupported_language', toolchain: this.toolchainInfo(languageId || String(language || ''), label), results: [], passCount: 0, total: 0 };
-    if (this.searchPath === null) await this.refreshPath();
     const resolved = custom ? this.resolveCustom(custom) : await this.resolveBuiltin(languageId);
     if (!resolved.available) return { status: 'toolchain_missing', toolchain: this.toolchainInfo(languageId, label), results: [], passCount: 0, total: 0 };
 

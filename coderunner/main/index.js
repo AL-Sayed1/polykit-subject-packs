@@ -5,6 +5,7 @@
 // the page sends only the source. Install commands come from hints.js; the page never sends a command.
 
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const { CodeRunnerService } = require('./runner');
 const { installHint } = require('./hints');
@@ -20,8 +21,12 @@ const isId = (v) => typeof v === 'string' && v.length > 0 && v.length <= ID_MAX;
 let runner = null;
 
 exports.activate = async (api) => {
-  runner = new CodeRunnerService({ dataDir: api.dataDir });
+  // Programs built here run only on this kind of computer, so they are kept where nothing is backed up or synced.
+  runner = new CodeRunnerService({ dataDir: api.cache.dir });
   runner.cleanupStale();
+  for (const old of ['coderunner_tmp', 'coderunner_cache']) { // up to 1.0.3
+    try { fs.rmSync(path.join(api.dataDir, old), { recursive: true, force: true }); } catch (err) { api.log.warn('old folder', err.message); }
+  }
   const platform = process.platform;
   const questionType = api.study.typeId('code');
 

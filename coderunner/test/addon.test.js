@@ -55,6 +55,27 @@ test('a program that stops with an error does not pass, whatever it printed', as
   assert.deepEqual(await passed('console.log("ok"); process.exitCode = 3;', [{ expected: 'ok' }]), [true], 'as void main() in C does');
 });
 
+test('a language set up on another computer and not found here leaves the built-in one working', async () => {
+  const runner = new CodeRunnerService({ dataDir: tmp(), electron: false });
+  const customToolchains = [{ id: 'nodejs', label: 'My Node', fileName: 'a.js', run: '/only/on/the/laptop/node {file}' }, { id: 'wren', label: 'Wren', fileName: 'a.wren', run: '/only/on/the/laptop/wren {file}' }];
+  const res = await runner.runTests({ language: 'nodejs', source: 'console.log("ok")', testCases: [{ expected: 'ok' }], customToolchains });
+  assert.equal(res.passCount, 1);
+  const { languages } = await runner.detect({ customToolchains });
+  assert.deepEqual(languages.filter((l) => ['nodejs', 'wren'].includes(l.id)).map((l) => [l.id, l.custom, l.available]), [['nodejs', false, true], ['wren', true, false]]);
+});
+
+test('what it builds stays out of the folder that is backed up and synced', async () => {
+  const h = await loadAddon(DIR, { quiet: true, decks: [{ id: 'd1', title: 'Code', cards: [sum()] }] });
+  try {
+    await h.invoke('acknowledge');
+    const res = await h.invoke('run', { deckId: 'd1', cardId: 'c1', source: 'function sq(x) { return x * x; }', scope: 'all' });
+    assert.equal(res.success, true);
+    assert.deepEqual(fs.readdirSync(h.dataDir).filter((f) => f.startsWith('coderunner')), []);
+  } finally {
+    await h.close();
+  }
+});
+
 test('custom toolchains take no shell syntax; install commands fit the system', () => {
   assert.deepEqual(splitCommand('fpc "my file" -o{exe}'), ['fpc', 'my file', '-o{exe}']);
   assert.equal(validateCustomToolchains([{ id: 'x', fileName: 'a.x', run: 'x {file} | sh' }]).ok, false);
